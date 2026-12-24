@@ -1,5 +1,8 @@
 # Novedia Web (NOVEDIA ENGINE 4.5 Beta)
-Mobile-first PWA for lossless HD video optimization, OQM Silent-Tail compression bypass, and TikTok publishing/scheduling via Zernio API v1 (BYOK).
-- Limits: Max 100 MB, 90s, 30 Mbps ceiling, 3 uploads/day per IP (reset 00:00 WIB)
-- Credits: Novedia (CREATOR) & Novedia Engine Team (COLLABORATOR)
-- License: MIT
+
+Mobile-first PWA studio for HD video optimization, OQM Silent-Tail compression bypass, live visitor stats, and TikTok publishing/scheduling via Zernio API v1 (BYOK).
+
+- **Limits & Specs**: Max 100 MB (MP4/MOV), 90s, adaptive 10–18 Mbps (Max 30M), H.264 Main L4.2 + AAC 192k 48kHz stereo, 3 uploads/day per IP (reset 00:00 WIB), 15 min auto-cleanup
+- **Security**: Stateless BYOK Zernio proxy, strict CSP, session-bound job ownership, SSRF guard, anti-hang FFmpeg/FFprobe timeouts, `.unlimited` hard-disabled in production
+- **Credits**: Novedia (CREATOR) & Novedia Engine Team (COLLABORATOR)
+- **License**: MIT
