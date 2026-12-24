@@ -1,145 +1,480 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,minimum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080c11">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="NOVEDIA">
-<title>NOVEDIA — Engine 4.5 Beta</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/styles.css?v=45i">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#09090b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="NOVEDIA">
+  <meta name="description" content="Mobile-first video optimization and TikTok publishing studio powered by Novedia Engine.">
+  <title>NOVEDIA — Studio 4.5</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/styles.css?v=46a">
 </head>
 <body>
-<div class="app">
-  <header class="top">
-    <div class="brand"><img src="/icon.svg" alt="N"><span class="bname">NOVEDIA</span></div>
-    <div class="badges"><span class="pill pill-beta">BETA</span><span class="pill pill-ok" id="quotaPill">3/3</span><span class="pill">v4.5</span></div>
-  </header>
-  <main>
-    <section class="view active" id="view-home">
-      <div><h1>Lossless Video Upload</h1><p class="sub">Beta Version &bull; Auto HD optimization &amp; TikTok optimization via Novedia Engine.</p></div>
-      <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/*" class="hidden">
-      <div class="dz" id="dropzone">
-        <div class="dz-i">&#8593;</div>
-        <div class="dz-t" id="dzTitle">Upload Video</div>
-        <div class="dz-m" id="dzMeta">MP4, MOV &bull; Max 100 MB (90s) &bull; 3/day</div>
-        <div class="dz-c hidden" id="dzChange">Tap to change file</div>
+  <div class="shell">
+    <!-- Minimal Studio Header -->
+    <header class="topbar">
+      <div class="brand">
+        <img src="/icon.svg" alt="NOVEDIA logo" width="26" height="26" class="brand-logo">
+        <div class="brand-copy">
+          <span class="brand-name">NOVEDIA</span>
+          <span class="brand-tag">ENGINE 4.5</span>
+        </div>
       </div>
-      <button class="btn btn-p" id="btnProcess" disabled>Process Video</button>
-      <div class="card">
-        <div class="clbl"><span>Automatic Pipeline</span><span>ENGINE 4.5 BETA</span></div>
-        <div class="pr"><span>&#10023; HD Clarity Enhancement</span><span class="tag">AUTO</span></div>
-        <div class="pr"><span>&#9673; Auto Color Optimization</span><span class="tag">AUTO</span></div>
-        <div class="pr"><span>&#8862; Auto Captions &amp; 5 Hashtags</span><span class="tag">AUTO</span></div>
-        <div class="pr"><span>&#9672; Novedia Engine</span><span class="tag">AUTO</span></div>
-      <div class="pl-sep">USAGE LIMITS &amp; SPECS</div><div class="pl-grid"><div class="pl-it"><span>Daily Quota</span><b>3 / day</b></div><div class="pl-it"><span>Max File Size</span><b>100 MB (MP4/MOV)</b></div><div class="pl-it"><span>Max Duration</span><b>90 seconds</b></div><div class="pl-it"><span>Video Bitrate</span><b>18 Mbps (Max 30M)</b></div><div class="pl-it"><span>Output Codec</span><b>H.264 Main &bull; AAC</b></div><div class="pl-it"><span>Auto-Cleanup</span><b>15 min auto-delete</b></div></div></div>
-    </section>
+      <div class="topbar-meta">
+        <span class="badge badge-beta" title="Beta release">BETA</span>
+        <span class="badge badge-quota" id="quotaPill" aria-label="Daily upload quota">3/3 left</span>
+      </div>
+    </header>
 
-    <section class="view" id="view-process">
-      <div><div class="row"><h1 id="procTitle">Processing Video</h1><span class="pill pill-ok" id="procBadge"><span class="dot pulse"></span>Live</span></div><p class="sub" id="procSub">Preparing...</p></div>
-      <div class="card">
-        <div class="row"><span>Total Progress</span><span class="pct" id="procPct">0%</span></div>
-        <div class="bar"><div class="bf" id="procBar"></div></div>
-        <div class="row sub"><span id="procEta">Estimating...</span><span id="procStep">Stage 1 / 4</span></div>
-      </div>
-      <div class="stgs"><div class="stp" id="st-enhance">Enhance</div><div class="stp" id="st-grading">Grading</div><div class="stp" id="st-captions">Captions</div><div class="stp" id="st-bypass">Bypass</div></div>
-      <div class="card log-card"><div class="clbl"><span>Realtime Process Log</span><span class="tag">STREAM</span></div><div class="term" id="procLogs"></div></div>
-    </section>
+    <!-- Scrollable Main Workspace -->
+    <main class="workspace" id="workspace">
 
-    <section class="view" id="view-done">
-      <div><div class="row"><h1>Processing Complete</h1><span class="pill pill-ok">&#10003; Done</span></div><p class="sub" id="doneSub">Ready to save or post</p></div>
-      <div class="card">
-        <div class="row"><span>Total Progress</span><span class="pct">100%</span></div>
-        <div class="bar"><div class="bf" style="width:100%"></div></div>
-        <div class="met"><div><div class="ml">Resolution</div><div class="mv" id="doneRes">1080p</div></div><div><div class="ml">Compression</div><div class="mv" style="color:var(--em)">Novedia Engine</div></div><div><div class="ml">Size</div><div class="mv" id="doneSize">0 MB</div></div></div>
-      </div>
-      <div class="card log-card"><div class="clbl"><span>Realtime Process Log</span><span class="pill pill-ok">DONE</span></div><div class="term" id="doneLogs"></div></div>
-      <div style="display:flex;flex-direction:column;gap:7px">
-        <button class="btn btn-s" id="btnSave">&#8595; Save Video</button>
-        <button class="btn btn-p" id="btnGoPost">&#8593; Post TikTok</button>
-        <button class="btn btn-g" id="btnReset">Process another video</button>
-      </div>
-    </section>
+      <!-- 1. STUDIO (HOME) -->
+      <section class="view active" id="view-home" aria-label="Studio">
+        <div class="intro">
+          <h1>Clean HD, Zero Hassle.</h1>
+          <p class="muted">Optimize and publish crisp TikTok videos through Novedia Engine.</p>
+        </div>
 
-    <section class="view" id="view-post">
-      <div class="row"><button class="back" id="btnBackDone">&#8249; Post TikTok</button><span class="pill pill-ok">Ready</span></div>
-      <div class="card" id="postAcctBox"></div>
-      <div class="card cap-card">
-        <div class="clbl"><span>Caption &amp; 5 Hashtags</span><span id="capCount">0/2200</span></div>
-        <div class="chips" id="presetChips"></div>
-        <textarea id="captionInput" maxlength="2200"></textarea>
-      </div>
-      <div class="card">
-        <div class="kv"><span class="kk">Output Quality</span><span class="kvv" id="postQual">Novedia Engine</span></div>
-        <div class="kv"><span class="kk">Visibility</span><span class="kvv">Public</span></div>
-      </div>
-      <div class="card hidden" id="schedDrawer">
-        <div class="clbl"><span>Schedule</span><span id="tzLabel">Asia/Jakarta</span></div>
-        <input type="datetime-local" id="schedDateTime">
-        <button class="btn btn-p" id="btnConfirmSched">Confirm Schedule</button>
-      </div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-        <button class="btn btn-s" id="btnToggleSched">&#128197; Schedule</button>
-        <button class="btn btn-p" id="btnPublishNow">&#8593; Post Now</button>
-      </div>
-    </section>
+        <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/x-m4v,video/webm,video/*" class="sr-only">
 
-    <section class="view" id="view-uploading">
-      <div class="hero"><div class="hc">&#8593;</div><h1 id="upTitle">Uploading to TikTok</h1><p class="sub">Sending without compression...</p></div>
-      <div class="stgs" style="grid-template-columns:repeat(3,1fr)"><div class="stp" id="up-connect">Connect</div><div class="stp" id="up-transfer">Transfer</div><div class="stp" id="up-verify">Verify</div></div>
-      <div class="card">
-        <div class="row"><span>Upload Progress</span><span class="pct" id="upPct">5%</span></div>
-        <div class="bar"><div class="bf" id="upBar"></div></div>
-        <div class="row sub"><span id="upSpeed">0 MB/s</span><span id="upEta">Connecting...</span></div>
-        <div class="kv"><span class="kk">Account</span><span class="kvv" id="upAcct">-</span></div>
-        <div class="kv"><span class="kk">Size</span><span class="kvv" id="upBytes">0 MB</span></div>
-        <div class="kv"><span class="kk">Gateway</span><span class="kvv" style="color:var(--em)">Zernio Active</span></div>
-      </div>
-    </section>
+        <div class="drop-card" id="dropzone" role="button" tabindex="0" aria-label="Select video to optimize">
+          <div class="drop-ambient" aria-hidden="true"></div>
+          <div class="drop-empty" id="dropEmpty">
+            <div class="drop-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 16V4m0 0l-4 4m4-4l4 4"/>
+                <path d="M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+              </svg>
+            </div>
+            <div class="drop-title">Select a Video</div>
+            <div class="drop-sub" id="dzHint">MP4 or MOV · Up to 100 MB · 90s max</div>
+          </div>
 
-    <section class="view" id="view-success">
-      <div class="hero"><div class="hc">&#10003;</div><h1 id="okTitle">Upload Successful</h1><p class="sub" id="okDesc">Published to TikTok in original quality.</p></div>
-      <div class="card">
-        <div class="kv"><span class="kk">TikTok Account</span><span class="kvv" id="okAcct">-</span></div>
-        <div class="kv"><span class="kk">Status</span><span class="kvv"><span class="pill pill-ok" id="okStatus">Published</span></span></div>
-        <div class="kv"><span class="kk">Quality</span><span class="kvv" id="okQual">Novedia Engine</span></div>
-        <div class="kv"><span class="kk">Time</span><span class="kvv" id="okTime">Just now</span></div>
-        <div class="kv"><span class="kk">Post ID</span><span class="kvv" id="okId">-</span></div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:7px">
-        <button class="btn btn-p" id="btnBackHome">Back to Home</button>
-        <a class="btn btn-s" id="btnViewTT" href="https://www.tiktok.com" target="_blank" rel="noopener">View on TikTok &#8599;</a>
-      </div>
-    </section>
+          <div class="drop-selected hidden" id="dropSelected">
+            <div class="thumb-wrap">
+              <img id="videoThumb" alt="Selected video preview" class="thumb-img hidden">
+              <div class="thumb-fallback" id="thumbFallback" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+              </div>
+              <span class="thumb-dur" id="thumbDur">0s</span>
+            </div>
+            <div class="file-info">
+              <div class="file-name" id="dzTitle">video.mp4</div>
+              <div class="file-chips" id="dzMetaChips"></div>
+              <span class="file-change">Tap to replace</span>
+            </div>
+          </div>
+        </div>
 
-    <section class="view" id="view-schedule">
-      <div class="row"><div><h1>Upload Schedule</h1><p class="sub" id="schedMonth">Queue via Zernio</p></div><span class="pill pill-ok" id="schedCount">0 Queued</span></div>
-      <div class="card"><div class="wk" id="weekStrip"></div></div>
-      <div class="clbl"><span>Upcoming Scheduled</span></div>
-      <div id="schedList" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;overflow:hidden"></div>
-      <button class="btn btn-s" id="btnAddNew">+ Add New Video</button>
-    </section>
+        <button class="btn btn-primary" id="btnProcess" type="button" disabled>
+          <span>Optimize Video</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+        </button>
 
-    <section class="view" id="view-settings">
-      <div class="row"><div><h1>Settings</h1><p class="sub">Beta Version &bull; Local BYOK Key</p></div><span class="pill pill-beta">v4.5 BETA</span></div>
-      <div class="card">
-        <div class="row"><strong style="font-size:13px">Zernio Integration</strong><span class="pill" id="zernioStatusPill">Offline</span></div>
-        <div class="iw"><input type="password" id="zernioKeyInput" placeholder="zr_xxxxxxxx (localStorage only)" autocomplete="off"><button class="eye" id="btnEye" type="button">&#128065;</button></div>
-        <button class="btn btn-s" id="btnTestKey" style="padding:8px">Save &amp; Test Connection</button>
-        <div id="settingsAcctList" class="sub" style="margin:0">No TikTok account synced.</div>
+        <!-- Automatic Capabilities Grid -->
+        <section class="panel" aria-label="Automatic pipeline">
+          <div class="panel-head">
+            <span>Automatic Pipeline</span>
+            <span class="micro-pill">AUTO</span>
+          </div>
+          <div class="cap-grid">
+            <div class="cap-tile">
+              <span class="cap-ico" aria-hidden="true">✦</span>
+              <div>
+                <div class="cap-name">HD Clarity</div>
+                <div class="cap-desc">Detail sharpening</div>
+              </div>
+            </div>
+            <div class="cap-tile">
+              <span class="cap-ico" aria-hidden="true">◐</span>
+              <div>
+                <div class="cap-name">Color Balance</div>
+                <div class="cap-desc">Smooth tone curve</div>
+              </div>
+            </div>
+            <div class="cap-tile">
+              <span class="cap-ico" aria-hidden="true">＃</span>
+              <div>
+                <div class="cap-name">Smart Caption</div>
+                <div class="cap-desc">Copy + 5 hashtags</div>
+              </div>
+            </div>
+            <div class="cap-tile">
+              <span class="cap-ico" aria-hidden="true">◈</span>
+              <div>
+                <div class="cap-name">Novedia Engine</div>
+                <div class="cap-desc">Bypass optimization</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="spec-grid" aria-label="Usage limits and output specifications">
+            <div class="spec-item"><span>Daily Quota</span><strong id="specQuota">3 / day · 00:00 WIB</strong></div>
+            <div class="spec-item"><span>Max File Size</span><strong id="specSize">100 MB (MP4/MOV)</strong></div>
+            <div class="spec-item"><span>Max Duration</span><strong id="specDur">90 seconds</strong></div>
+            <div class="spec-item"><span>Video Bitrate</span><strong id="specBitrate">10–18 Mbps (Max 30M)</strong></div>
+            <div class="spec-item"><span>Output Codec</span><strong>H.264 Main · AAC</strong></div>
+            <div class="spec-item"><span>Auto-Cleanup</span><strong>15 min auto-delete</strong></div>
+          </div>
+        </section>
+
+        <!-- Visitor Counter Strip -->
+        <div class="visitor-strip" id="visitorStrip" aria-label="Visitor statistics">
+          <div class="visitor-left">
+            <span class="live-dot" aria-hidden="true"></span>
+            <span class="visitor-label">Visitors</span>
+          </div>
+          <div class="visitor-metrics">
+            <span><strong id="visToday">—</strong> today</span>
+            <span class="sep" aria-hidden="true">·</span>
+            <span><strong id="visTotal">—</strong> total</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. PROCESSING MONITOR -->
+      <section class="view" id="view-process" aria-label="Processing status">
+        <div class="view-header">
+          <div>
+            <h1 id="procTitle">Preparing Video</h1>
+            <p class="muted" id="procSub">Starting upload...</p>
+          </div>
+          <span class="badge badge-live" id="procBadge"><span class="live-dot"></span>Live</span>
+        </div>
+
+        <div class="panel progress-hero">
+          <div class="progress-top">
+            <div class="big-pct" id="procPct">0%</div>
+            <div class="progress-meta">
+              <div class="phase-label" id="procPhase">Uploading</div>
+              <div class="muted small" id="procEta">Estimating...</div>
+            </div>
+          </div>
+          <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="procTrack">
+            <div class="fill" id="procBar"></div>
+          </div>
+          <div class="stepper" aria-label="Pipeline stages">
+            <div class="step" id="st-enhance"><span class="step-dot"></span><span>Enhance</span></div>
+            <div class="step" id="st-grading"><span class="step-dot"></span><span>Color</span></div>
+            <div class="step" id="st-captions"><span class="step-dot"></span><span>Caption</span></div>
+            <div class="step" id="st-bypass"><span class="step-dot"></span><span>Bypass</span></div>
+          </div>
+        </div>
+
+        <div class="panel console-panel">
+          <div class="panel-head">
+            <span>Activity Log</span>
+            <span class="micro-pill" id="procStepPill">Stage 1 / 4</span>
+          </div>
+          <div class="console" id="procLogs" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <!-- 3. PROCESSING COMPLETE -->
+      <section class="view" id="view-done" aria-label="Optimization complete">
+        <div class="hero-done">
+          <div class="check-ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h1>Ready to Publish</h1>
+          <p class="muted" id="doneSub">Optimized with Novedia Engine</p>
+        </div>
+
+        <div class="panel">
+          <div class="metrics-grid">
+            <div class="metric-cell">
+              <span class="metric-lbl">Resolution</span>
+              <strong class="metric-val" id="doneRes">1080p</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-lbl">Target Rate</span>
+              <strong class="metric-val accent-text" id="doneRate">10–18M</strong>
+            </div>
+            <div class="metric-cell">
+              <span class="metric-lbl">File Size</span>
+              <strong class="metric-val" id="doneSize">0.0 MB</strong>
+            </div>
+          </div>
+          <div class="status-banner">
+            <span class="status-check" aria-hidden="true">✓</span>
+            <span>All 4 stages verified · Auto-deletes in 15 min</span>
+          </div>
+        </div>
+
+        <div class="action-stack">
+          <button class="btn btn-primary" id="btnGoPost" type="button">
+            <span>Post to TikTok</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m-6-6l6 6-6 6"/></svg>
+          </button>
+          <button class="btn btn-secondary" id="btnSave" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+            <span>Save MP4</span>
+          </button>
+          <button class="btn btn-ghost" id="btnReset" type="button">Optimize another video</button>
+        </div>
+
+        <details class="panel log-details" id="doneLogDetails">
+          <summary class="panel-head summary-head">
+            <span>View Process Log</span>
+            <span class="micro-pill micro-ok">DONE</span>
+          </summary>
+          <div class="console console-compact" id="doneLogs"></div>
+        </details>
+      </section>
+
+      <!-- 4. POST TO TIKTOK COMPOSER -->
+      <section class="view" id="view-post" aria-label="Post to TikTok">
+        <div class="view-header">
+          <button class="back-btn" id="btnBackDone" type="button" aria-label="Back to result">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            <span>Publish</span>
+          </button>
+          <span class="badge badge-quota">Public</span>
+        </div>
+
+        <div class="panel" id="postAcctBox"></div>
+
+        <div class="panel composer-panel">
+          <div class="panel-head">
+            <span>Caption &amp; Hashtags</span>
+            <div class="head-actions">
+              <span class="char-count" id="capCount">0/2200</span>
+              <button class="mini-btn" id="btnCopyCap" type="button">Copy</button>
+            </div>
+          </div>
+          <div class="chip-scroll" id="presetChips" aria-label="Caption presets"></div>
+          <textarea id="captionInput" maxlength="2200" placeholder="Write a caption for TikTok..." aria-label="TikTok caption"></textarea>
+        </div>
+
+        <div class="panel">
+          <div class="kv-row">
+            <span class="muted">Quality Profile</span>
+            <strong id="postQual">Novedia Engine</strong>
+          </div>
+          <div class="kv-row">
+            <span class="muted">Visibility</span>
+            <strong>Public</strong>
+          </div>
+        </div>
+
+        <div class="segmented" role="tablist" aria-label="Publish timing">
+          <button class="seg-btn active" id="modeNow" type="button" role="tab" aria-selected="true">Post Now</button>
+          <button class="seg-btn" id="modeSched" type="button" role="tab" aria-selected="false">Schedule</button>
+        </div>
+
+        <div class="panel hidden" id="schedDrawer">
+          <div class="panel-head">
+            <span>Schedule Time</span>
+            <span class="micro-pill" id="tzLabel">Local</span>
+          </div>
+          <input type="datetime-local" id="schedDateTime" aria-label="Schedule date and time">
+          <div class="muted small" id="schedPreview">Select a future date and time in your local timezone.</div>
+        </div>
+
+        <button class="btn btn-primary" id="btnPublishSubmit" type="button">Post Now</button>
+      </section>
+
+      <!-- 5. UPLOADING TO TIKTOK -->
+      <section class="view" id="view-uploading" aria-label="Uploading to TikTok">
+        <div class="hero-done">
+          <div class="pulse-ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5m0 0l-5 5m5-5l5 5"/></svg>
+          </div>
+          <h1 id="upTitle">Uploading to TikTok</h1>
+          <p class="muted" id="upSub">Sending optimized video via Zernio...</p>
+        </div>
+
+        <div class="panel progress-hero">
+          <div class="progress-top">
+            <div class="big-pct" id="upPct">5%</div>
+            <div class="progress-meta">
+              <div class="phase-label" id="upEta">Connecting...</div>
+              <div class="muted small" id="upSpeed">0.0 MB/s</div>
+            </div>
+          </div>
+          <div class="track"><div class="fill" id="upBar"></div></div>
+          <div class="stepper stepper-3">
+            <div class="step" id="up-connect"><span class="step-dot"></span><span>Connect</span></div>
+            <div class="step" id="up-transfer"><span class="step-dot"></span><span>Transfer</span></div>
+            <div class="step" id="up-verify"><span class="step-dot"></span><span>Verify</span></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="kv-row"><span class="muted">Account</span><strong id="upAcct">-</strong></div>
+          <div class="kv-row"><span class="muted">Transferred</span><strong id="upBytes">0.0 MB</strong></div>
+          <div class="kv-row"><span class="muted">Gateway</span><strong class="accent-text">Zernio API</strong></div>
+        </div>
+      </section>
+
+      <!-- 6. PUBLISH SUCCESS -->
+      <section class="view" id="view-success" aria-label="Upload successful">
+        <div class="hero-done">
+          <div class="check-ring" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+          </div>
+          <h1 id="okTitle">Published to TikTok</h1>
+          <p class="muted" id="okDesc">Delivered through Novedia Engine.</p>
+        </div>
+
+        <div class="panel">
+          <div class="kv-row"><span class="muted">Account</span><strong id="okAcct">-</strong></div>
+          <div class="kv-row"><span class="muted">Status</span><span class="badge badge-quota" id="okStatus">Published</span></div>
+          <div class="kv-row"><span class="muted">Quality</span><strong id="okQual">Novedia Engine</strong></div>
+          <div class="kv-row"><span class="muted">Time</span><strong id="okTime">Just now</strong></div>
+          <div class="kv-row"><span class="muted">Post ID</span><strong class="mono" id="okId">-</strong></div>
+        </div>
+
+        <div class="action-stack">
+          <a class="btn btn-primary hidden" id="btnViewTT" href="https://www.tiktok.com" target="_blank" rel="noopener noreferrer">View on TikTok ↗</a>
+          <button class="btn btn-secondary" id="btnBackHome" type="button">Back to Studio</button>
+        </div>
+      </section>
+
+      <!-- 7. SCHEDULE -->
+      <section class="view" id="view-schedule" aria-label="Upload schedule">
+        <div class="view-header">
+          <div>
+            <h1>Schedule</h1>
+            <p class="muted" id="schedMonth">Synced via Zernio</p>
+          </div>
+          <div class="head-actions">
+            <span class="badge badge-quota" id="schedCount">0 Queued</span>
+            <button class="icon-btn" id="btnRefreshSched" type="button" aria-label="Refresh schedule">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="panel calendar-panel">
+          <div class="week-strip" id="weekStrip"></div>
+        </div>
+
+        <div class="panel-head">
+          <span>Upcoming Posts</span>
+          <span class="muted small" id="schedTzHint">Local time</span>
+        </div>
+
+        <div class="sched-list" id="schedList"></div>
+
+        <button class="btn btn-secondary" id="btnAddNew" type="button">+ New Video</button>
+      </section>
+
+      <!-- 8. SETTINGS -->
+      <section class="view" id="view-settings" aria-label="Settings">
+        <div class="view-header">
+          <div>
+            <h1>Settings</h1>
+            <p class="muted">Device-local key &amp; engine info</p>
+          </div>
+          <span class="badge badge-beta">v4.5 BETA</span>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>Zernio API (BYOK)</span>
+            <span class="badge" id="zernioStatusPill">Offline</span>
+          </div>
+          <p class="muted small">Stored strictly in this browser's local storage. Never saved or logged on the server.</p>
+          <div class="input-wrap">
+            <input type="password" id="zernioKeyInput" placeholder="Enter zr_... API key" autocomplete="off" spellcheck="false" aria-label="Zernio API key">
+            <button class="eye-btn" id="btnEye" type="button" aria-label="Toggle API key visibility">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+          <div class="btn-row">
+            <button class="btn btn-primary" id="btnTestKey" type="button">Save &amp; Test</button>
+            <button class="btn btn-secondary hidden" id="btnClearKey" type="button">Clear</button>
+          </div>
+          <div class="account-list" id="settingsAcctList">No TikTok account synced.</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <span>System &amp; Usage</span>
+            <span class="micro-pill">LIVE</span>
+          </div>
+          <div class="kv-row"><span class="muted">Today's Quota</span><strong id="setQuota">0 / 3 used</strong></div>
+          <div class="kv-row"><span class="muted">Quota Reset</span><strong>00:00 WIB</strong></div>
+          <div class="kv-row"><span class="muted">Bitrate Target</span><strong id="setBitrate">10–18 Mbps (Max 30M)</strong></div>
+          <div class="kv-row"><span class="muted">Visitors (Today)</span><strong id="setVisToday">—</strong></div>
+          <div class="kv-row"><span class="muted">Visitors (Total)</span><strong id="setVisTotal">—</strong></div>
+        </div>
+
+        <div class="panel credits-panel">
+          <div class="panel-head"><span>Credits &amp; Licenses</span><span class="micro-pill">MIT</span></div>
+          <div class="credit-row">
+            <div class="credit-badge">N</div>
+            <div>
+              <div class="credit-title">Novedia <span class="micro-pill">CREATOR</span></div>
+              <div class="credit-desc">Creator, workflow architect, device tester, and lead developer of Novedia.</div>
+            </div>
+          </div>
+          <div class="credit-row">
+            <div class="credit-badge">E</div>
+            <div>
+              <div class="credit-title">Novedia Engine Team <span class="micro-pill">COLLABORATOR</span></div>
+              <div class="credit-desc">Technical architecture collaborator, FFmpeg/Web porting, and render, OQM &amp; Zernio pipeline optimization.</div>
+            </div>
+          </div>
+          <div class="credit-row">
+            <div class="credit-badge">O</div>
+            <div>
+              <div class="credit-title">Open Quality Method (OQM) <span class="micro-pill">MIT</span></div>
+              <div class="credit-desc">Naveen Gunawardana &amp; contributors — MP4 Silent-Tail architecture ported natively to Node.js.</div>
+            </div>
+          </div>
+          <div class="credit-row">
+            <div class="credit-badge">S</div>
+            <div>
+              <div class="credit-title">Silent-Tail Reference (buwryme) <span class="micro-pill">MIT</span></div>
+              <div class="credit-desc">miles (buwryme/tiktok-lossless-upload) — binary MP4 Silent-Tail atom reference.</div>
+            </div>
+          </div>
+          <div class="credit-row">
+            <div class="credit-badge">Z</div>
+            <div>
+              <div class="credit-title">Zernio API, FFmpeg &amp; Node.js</div>
+              <div class="credit-desc">Stateless BYOK upload gateway, H.264/AAC processing engine, and mobile-first PWA runtime.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Capsule Navigation Dock -->
+    <nav class="dock" aria-label="Primary navigation">
+      <div class="dock-inner">
+        <button class="dock-btn active" data-tab="home" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+          <span>Studio</span>
+        </button>
+        <button class="dock-btn" data-tab="schedule" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+          <span>Schedule</span>
+        </button>
+        <button class="dock-btn" data-tab="settings" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
       </div>
-      
-      <div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-b">&#9679;</span>DEVELOPERS &amp; CONTRIBUTORS</div><div class="cr-row"><div class="cr-ic ic-b">&#9787;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Novedia</span><span class="cr-bg ic-b">CREATOR</span></div><div class="cr-ds">Creator, workflow architect, device tester, and lead developer of Novedia.</div></div></div><div class="cr-row"><div class="cr-ic ic-t">&#10022;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Novedia Engine Team</span><span class="cr-bg ic-t">COLLABORATOR</span></div><div class="cr-ds">Technical architecture collaborator, FFmpeg/Web porting, and render, OQM &amp; Zernio pipeline optimization.</div></div></div></div><div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-t">&#9632;</span>TECHNOLOGIES &amp; OPEN SOURCE</div><div class="cr-row"><div class="cr-ic ic-t">&#8776;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Open Quality Method (OQM)</span><span class="cr-bg ic-t">MIT</span></div><div class="cr-ds">Naveen Gunawardana &amp; OQM contributors &mdash; MP4 Silent-Tail architecture (excluding MPL-2.0 ProRes) ported natively to Node.js.</div></div></div><div class="cr-row"><div class="cr-ic ic-i">&#9776;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Silent-Tail Reference (buwryme)</span><span class="cr-bg ic-i">MIT</span></div><div class="cr-ds">miles (buwryme/tiktok-lossless-upload, commit 348c179f) &mdash; binary MP4 Silent-Tail atom reference.</div></div></div><div class="cr-row"><div class="cr-ic ic-r">&#10148;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Zernio API</span><span class="cr-bg ic-r">UPLOAD</span></div><div class="cr-ds">Presigned upload &amp; direct TikTok publishing infrastructure (local per-device BYOK API key).</div></div></div><div class="cr-row"><div class="cr-ic ic-b">&#9881;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">FFmpeg &amp; Node.js</span><span class="cr-bg ic-b">ENGINE</span></div><div class="cr-ds">Single-engine H.264 video processing, OQM binary patching, and mobile-first PWA runtime.</div></div></div></div><div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-a">&#10003;</span>LICENSE &amp; COMPLIANCE</div><div class="cr-row"><div class="cr-ic ic-a">&#9783;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">MIT License Clean</span><span class="cr-bg ic-a">OPEN</span></div><div class="cr-ds">The OQM Silent-Tail module complies with the MIT License &mdash; full LICENSE file and attribution in the repository.</div></div></div></div>
-    </section>
-  </main>
-  <nav class="nav"><div class="ni">
-    <button class="nb active" data-tab="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V20h-6v-6H9v6H3z"/></svg><span>Home</span></button>
-    <button class="nb" data-tab="schedule"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg><span>Schedule</span></button>
-    <button class="nb" data-tab="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M4.9 4.9l2.1 2.1m10 10l2.1 2.1M2 12h3m14 0h3M4.9 19.1l2.1-2.1m10-10l2.1-2.1"/></svg><span>Settings</span></button>
-  </div></nav>
-</div>
-<div class="toast" id="toast"><span class="dot" style="color:var(--em)"></span><span id="toastText"></span></div>
-<script src="/app.js?v=45i"></script>
+    </nav>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    <span class="toast-dot" aria-hidden="true"></span>
+    <span id="toastText"></span>
+  </div>
+
+  <script src="/app.js?v=46a"></script>
 </body>
 </html>

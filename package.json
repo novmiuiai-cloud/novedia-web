@@ -1,9 +1,17 @@
 {
   "name": "novedia-web",
-  "version": "4.5.0",
+  "version": "4.6.0",
   "private": true,
   "license": "MIT",
   "main": "src/server.js",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "start": "node src/server.js",
+    "check": "node --check src/server.js && node --check src/engine.js && node --check src/oqm.js && node --check src/captioner.js && node --check public/app.js && node --check public/sw.js",
+    "test": "node --test tests/*.test.js"
+  },
   "dependencies": {
     "express": "^4.21.2",
     "multer": "^1.4.5-lts.1"
