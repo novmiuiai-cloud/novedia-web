@@ -535,7 +535,7 @@ app.get("/api/health", (_, res) => {
     limits: {
       maxMB: MAX_MB,
       maxDurationSec: MAX_DURATION_SEC,
-      bitrateRange: "10–18 Mbps (Max 30M)",
+      bitrateRange: "18 Mbps (Max 30M)",
       dailyQuota: DAILY_QUOTA
     },
     queueLength: queue.length,
