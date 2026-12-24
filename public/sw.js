@@ -1,4 +1,4 @@
-const CACHE = "novedia-v46a";
+const CACHE = "novedia-v46b";
 
 self.addEventListener("install", () => {
   self.skipWaiting();

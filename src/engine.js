@@ -7,11 +7,9 @@ const WM_PATH = path.join(__dirname, "wm.png");
 const FFPROBE_TIMEOUT_MS = Number(process.env.FFPROBE_TIMEOUT_MS || 15_000);
 const FFMPEG_TIMEOUT_MS = Number(process.env.FFMPEG_TIMEOUT_MS || 4 * 60 * 1000);
 
-const BITRATE_MIN_MBPS = 10;
-const BITRATE_MAX_MBPS = 18;
+const BITRATE_TARGET_MBPS = 18;
 const BITRATE_MAXRATE_MBPS = 30;
-const BITRATE_FALLBACK_MBPS = 18;
-const BITRATE_MULTIPLIER = 1.4;
+const BITRATE_BUFSIZE_MBPS = 48;
 
 function checkEngineAssets() {
   if (!fs.existsSync(WM_PATH)) {
@@ -41,26 +39,13 @@ function parseBitrateBps(videoStream, audioStream, format, sizeBytes, duration) 
 
 function computeAdaptiveBitrate(sourceBitrateBps) {
   const src = Number(sourceBitrateBps);
-  if (!Number.isFinite(src) || src <= 0) {
-    return {
-      targetMbps: BITRATE_FALLBACK_MBPS,
-      maxrateMbps: BITRATE_MAXRATE_MBPS,
-      bufsizeMbps: 48,
-      sourceMbps: null,
-      mode: "fallback"
-    };
-  }
-  const sourceMbps = src / 1_000_000;
-  const scaled = sourceMbps * BITRATE_MULTIPLIER;
-  const targetMbps = Math.round(Math.min(BITRATE_MAX_MBPS, Math.max(BITRATE_MIN_MBPS, scaled)));
-  // Keep bufsize proportional to target (18M -> 48M, 15M -> 40M, 10M -> 30M floor).
-  const bufsizeMbps = Math.min(48, Math.max(30, Math.round((targetMbps * 8) / 3)));
+  const sourceMbps = Number.isFinite(src) && src > 0 ? Number((src / 1_000_000).toFixed(1)) : null;
   return {
-    targetMbps,
+    targetMbps: BITRATE_TARGET_MBPS,
     maxrateMbps: BITRATE_MAXRATE_MBPS,
-    bufsizeMbps,
-    sourceMbps: Number(sourceMbps.toFixed(1)),
-    mode: "adaptive"
+    bufsizeMbps: BITRATE_BUFSIZE_MBPS,
+    sourceMbps,
+    mode: "fixed"
   };
 }
 
@@ -189,13 +174,13 @@ function enhanceVideo({ inputPath, outputPath, info: preProbedInfo, onLog, onPro
 
       log(`Applying smooth playback optimization (${br.targetMbps}M target, max ${br.maxrateMbps}M)`);
 
-      // LOCKED H.264 Main L4.2 encoding structure with adaptive 10-18M target bitrate.
+      // LOCKED H.264 Main L4.2 encoding structure matching original 18M/30M/48M recipe.
       args.push(
         "-c:v", "libx264", "-profile:v", "main", "-level:v", "4.2",
         "-pix_fmt", "yuv420p", "-preset", "superfast",
         "-bf", "0", "-g", String(gop), "-keyint_min", String(gop),
         "-sc_threshold", "0", "-coder", "1",
-        "-b:v", `${br.targetMbps}M`, "-maxrate", `${br.maxrateMbps}M`, "-bufsize", `${br.bufsizeMbps}M`,
+        "-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M",
         "-map_metadata", "-1",
         "-metadata", "title=novedia",
         "-metadata", "comment=novedia",

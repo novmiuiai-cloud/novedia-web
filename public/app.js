@@ -88,7 +88,7 @@
     quotaUsed: 0,
     maxMB: 100,
     maxDurationSec: 90,
-    bitrateLabel: "10–18 Mbps (Max 30M)",
+    bitrateLabel: "18 Mbps (Max 30M)",
     visitors: { today: null, total: null },
     runId: 0,
     uploadMaxPct: 0,
@@ -350,7 +350,7 @@
         $("doneRes").textContent = formatRes(job.outputInfo);
         $("doneRate").textContent = job.outputInfo?.targetBitrateMbps
           ? `${job.outputInfo.targetBitrateMbps}M target`
-          : "10–18M";
+          : "18M target";
         $("doneSize").textContent = formatMiB(job.outputInfo?.sizeBytes);
         renderLogs($("doneLogs"), mergeRunLogs(job.logs));
 

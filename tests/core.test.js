@@ -99,29 +99,13 @@ test("OQM rejects moov after mdat", () => {
   }
 });
 
-test("Adaptive bitrate enforces 10M floor, 18M ceiling, 30M maxrate, and 18M fallback", () => {
-  const low = computeAdaptiveBitrate(3_000_000);
-  assert.equal(low.targetMbps, 10);
-  assert.equal(low.maxrateMbps, 30);
-  assert.equal(low.bufsizeMbps, 30);
-  assert.equal(low.mode, "adaptive");
-
-  const mid = computeAdaptiveBitrate(9_000_000);
-  assert.equal(mid.targetMbps, 13);
-  assert.equal(mid.maxrateMbps, 30);
-  assert.ok(mid.bufsizeMbps >= 30 && mid.bufsizeMbps <= 48);
-
-  const high = computeAdaptiveBitrate(20_000_000);
-  assert.equal(high.targetMbps, 18);
-  assert.equal(high.maxrateMbps, 30);
-  assert.equal(high.bufsizeMbps, 48);
-
-  for (const bad of [null, undefined, 0, -500, NaN]) {
-    const fb = computeAdaptiveBitrate(bad);
-    assert.equal(fb.targetMbps, 18);
-    assert.equal(fb.maxrateMbps, 30);
-    assert.equal(fb.bufsizeMbps, 48);
-    assert.equal(fb.mode, "fallback");
+test("Bitrate recipe stays locked at 18M target, 30M maxrate, and 48M bufsize", () => {
+  for (const sample of [3_000_000, 9_000_000, 20_000_000, null, undefined, 0, -500, NaN]) {
+    const br = computeAdaptiveBitrate(sample);
+    assert.equal(br.targetMbps, 18);
+    assert.equal(br.maxrateMbps, 30);
+    assert.equal(br.bufsizeMbps, 48);
+    assert.equal(br.mode, "fixed");
   }
 
   assert.equal(parseBitrateBps({ bit_rate: "8500000" }, null, {}, 0, 0), 8_500_000);
@@ -168,7 +152,7 @@ test("DOM IDs, CSP hygiene, locked engine recipe, and SW cache version stay alig
   }
 
   // Required spec label & locked exclusions
-  assert.ok(html.includes("10–18 Mbps (Max 30M)"));
+  assert.ok(html.includes("18 Mbps (Max 30M)"));
   assert.equal(/allow\s*comment|allow\s*duet|allow\s*stitch|save\s*draft/i.test(html), false);
   assert.equal(/watermark/i.test(html), false);
   assert.equal(/watermark/i.test(appJs), false);
@@ -178,6 +162,7 @@ test("DOM IDs, CSP hygiene, locked engine recipe, and SW cache version stay alig
   assert.ok(engineJs.includes("overlay=x='10+(W-w-20)*min(1,t/${dur})':y='10+(H-h-20)*min(1,t/${dur})':format=yuv420"));
   assert.ok(engineJs.includes('"-profile:v", "main", "-level:v", "4.2"'));
   assert.ok(engineJs.includes('"-bf", "0"'));
+  assert.ok(engineJs.includes('"-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M"'));
   assert.ok(engineJs.includes('"-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"'));
   assert.ok(engineJs.includes("title=novedia"));
   assert.ok(engineJs.includes("comment=novedia"));
@@ -227,7 +212,7 @@ test("Live server enforces production security, visitor counter, quota, and erro
     const health = await reqJson(port, "GET", "/api/health");
     assert.equal(health.status, 200);
     assert.equal(health.json.ok, true);
-    assert.equal(health.json.limits.bitrateRange, "10–18 Mbps (Max 30M)");
+    assert.equal(health.json.limits.bitrateRange, "18 Mbps (Max 30M)");
     assert.equal(health.json.presets.length, 9);
     assert.ok(health.headers["content-security-policy"]);
     assert.equal(health.headers["x-frame-options"], "DENY");
@@ -267,7 +252,7 @@ test("Live server enforces production security, visitor counter, quota, and erro
     // Serve redesigned index.html
     const idx = await reqJson(port, "GET", "/");
     assert.equal(idx.status, 200);
-    assert.ok(idx.body.includes("10–18 Mbps (Max 30M)"));
+    assert.ok(idx.body.includes("18 Mbps (Max 30M)"));
   } finally {
     child.kill("SIGTERM");
     await new Promise(resolve => child.once("exit", resolve));
