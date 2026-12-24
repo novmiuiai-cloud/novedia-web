@@ -1,3 +1,4 @@
+function _fmtLoc(s){if(!s)return"";const d=new Date(s);if(isNaN(d))return String(s).replace("T"," ").slice(0,16);const z=n=>String(n).padStart(2,"0");return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`;}
 (()=>{
   const $=id=>document.getElementById(id),K="nv_zk",A="nv_za",C="nv_c";
   const esc=s=>String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
@@ -100,7 +101,7 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
   };
 
   $("btnProcess").onclick=()=>{
-    if(!S.file)return;$("btnProcess").disabled=true;show("view-process");
+    if(!S.file)return;_preLogs=[];S._pm=0;if($("procLogs"))$("procLogs").innerHTML="";$("btnProcess").disabled=true;show("view-process");
     $("procTitle").textContent="Uploading Source";$("procSub").textContent=`${S.file.name} • ${mb(S.file.size)}`;
     $("procPct").textContent="0%";$("procBar").style.width="0%";$("procEta").textContent="Uploading...";$("procLogs").innerHTML="";
     const fd=new FormData();fd.append("video",S.file);fd.append("codec","h264");
@@ -157,7 +158,7 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
     try{
       const r=await fetch("/api/zernio/scheduled",{headers:{"X-Zernio-Key":S.zk}}),d=await r.json();if(!r.ok)throw new Error(d.error||"Failed");
       const ps=d.posts||[];$("schedCount").textContent=`${ps.length} Queued`;
-      l.innerHTML=ps.length?ps.slice(0,3).map(p=>`<div class="card"><div class="row"><strong style="font-size:12.5px">${esc((p.content||"Scheduled Video").slice(0,32))}</strong><span class="pill pill-ok">Ready</span></div><div class="sub">${esc(String(p.scheduledFor||"").replace("T"," ").slice(0,16))}</div></div>`).join(""):`<div class="card sub">No scheduled uploads yet.</div>`;
+      l.innerHTML=ps.length?ps.slice(0,3).map(p=>`<div class="card"><div class="row"><strong style="font-size:12.5px">${esc((p.content||"Scheduled Video").slice(0,32))}</strong><span class="pill pill-ok">Ready</span></div><div class="sub">${esc(_fmtLoc(p.scheduledFor))}</div></div>`).join(""):`<div class="card sub">No scheduled uploads yet.</div>`;
     }catch(e){l.innerHTML=`<div class="card sub">${esc(e.message)}</div>`}
   }
   $("btnAddNew").onclick=()=>show(S.sub);
