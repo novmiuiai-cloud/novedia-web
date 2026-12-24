@@ -151,12 +151,12 @@ async function processNext() {
       outputPath: job.outputPath,
       codec: job.codec,
       onLog: msg => addLog(job, msg),
-      onProgress: (pct, eta) => { job.progress = pct; job.etaSec = eta; broadcast(job); },
+      onProgress: (pct, eta) => { job.progress=Math.max(job.progress||0,Math.round(pct||0)); job.etaSec = eta; broadcast(job); },
       onStage: (k, st) => { job.stages[k] = st; broadcast(job); }
     });
     job.outputInfo = res.outputInfo;
     job.oqm = res.oqm;
-    job.status = "done";
+    /*v45g-byp*/job.stages={enhance:"done",grading:"done",captions:"done",bypass:"done"};job.progress=100;broadcast(job);await new Promise(r=>setTimeout(r,550));job.status="done";
     job.progress = 100;
     job.etaSec = 0;
     unlinkSafe(job.inputPath);

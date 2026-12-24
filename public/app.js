@@ -54,7 +54,7 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
     $("upBytes").textContent=`${(u.bytesSent/1e6).toFixed(1)} / ${(u.totalBytes/1e6).toFixed(1)} MB`;
     $("upEta").textContent=u.phase==="verify"?"Verifying...":u.phase==="done"?"Complete":"Transferring...";
   }
-  function applyJob(j){
+  function applyJob(j){const _k=j.id||S.job||"c";if(S._pj!==_k){S._pj=_k;S._pm=0;}if(typeof j.progress==="number"){S._pm=Math.max(S._pm||0,j.progress);j.progress=S._pm;}
     S.job=j;
     if(j.status==="queued"||j.status==="processing"){
       if(S.sub!=="view-process")show("view-process");
@@ -160,7 +160,7 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
       l.innerHTML=ps.length?ps.slice(0,3).map(p=>`<div class="card"><div class="row"><strong style="font-size:12.5px">${esc((p.content||"Scheduled Video").slice(0,32))}</strong><span class="pill pill-ok">Ready</span></div><div class="sub">${esc(String(p.scheduledFor||"").replace("T"," ").slice(0,16))}</div></div>`).join(""):`<div class="card sub">No scheduled uploads yet.</div>`;
     }catch(e){l.innerHTML=`<div class="card sub">${esc(e.message)}</div>`}
   }
-  $("btnReloadSched").onclick=loadSched;$("btnAddNew").onclick=()=>show(S.sub);
+  $("btnAddNew").onclick=()=>show(S.sub);
 
   function drawSet(){
     $("zernioKeyInput").value=S.zk;const on=Boolean(S.zk&&S.accts.length);

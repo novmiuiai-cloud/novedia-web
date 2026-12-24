@@ -38,7 +38,7 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
     const dur = Math.max(0.1, info.duration || 1).toFixed(3);
     const log = m => onLog && onLog(m);
     const stage = (k, s) => onStage && onStage(k, s);
-    const prog = (p, eta) => onProgress && onProgress(p, eta);
+    let _mp=0;const prog=(p,eta)=>{const v=Math.max(_mp,Math.round(p||0));_mp=v;onProgress&&onProgress(v,eta);};
 
     const shortSide = Math.min(info.width, info.height);
     const needsScale = shortSide > 1080;
