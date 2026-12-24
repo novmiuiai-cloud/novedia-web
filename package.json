@@ -1,0 +1,11 @@
+{
+  "name": "novedia-web",
+  "version": "4.5.0",
+  "private": true,
+  "license": "MIT",
+  "main": "src/server.js",
+  "dependencies": {
+    "express": "^4.21.2",
+    "multer": "^1.4.5-lts.1"
+  }
+}
