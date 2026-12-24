@@ -822,6 +822,7 @@
       const payload = {
         jobId: state.job.id,
         accountId: state.aid,
+        profileId: sel.profileId || undefined,
         caption: $("captionInput").value,
         mode
       };

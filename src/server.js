@@ -765,12 +765,18 @@ app.post("/api/zernio/test", async (req, res) => {
     const list = Array.isArray(data) ? data : (data.accounts || data.data || []);
     const tiktok = list
       .filter(a => String(a.platform || "").toLowerCase() === "tiktok")
-      .map(a => ({
-        id: String(a._id || a.id || ""),
-        username: String(a.username || a.displayName || a.name || "tiktok"),
-        displayName: String(a.displayName || a.username || "TikTok Account"),
-        avatar: typeof (a.profilePicture || a.avatar) === "string" ? (a.profilePicture || a.avatar) : ""
-      }))
+      .map(a => {
+        const pid = typeof a.profileId === "string"
+          ? a.profileId
+          : (a.profileId && typeof a.profileId === "object" ? String(a.profileId._id || a.profileId.id || "") : "");
+        return {
+          id: String(a._id || a.id || ""),
+          username: String(a.username || a.displayName || a.name || "tiktok"),
+          displayName: String(a.displayName || a.username || "TikTok Account"),
+          profileId: pid,
+          avatar: typeof (a.profilePicture || a.avatar) === "string" ? (a.profilePicture || a.avatar) : ""
+        };
+      })
       .filter(a => a.id);
     res.json({ connected: true, accounts: tiktok });
   } catch {
@@ -810,7 +816,7 @@ app.post("/api/zernio/publish", async (req, res) => {
   const key = requireZernioKey(req, res);
   if (!key) return;
 
-  const { jobId, accountId, caption, mode = "now", scheduledFor, timezone = "Asia/Jakarta" } = req.body || {};
+  const { jobId, accountId, profileId, caption, mode = "now", scheduledFor, timezone = "Asia/Jakarta" } = req.body || {};
   const job = jobs.get(String(jobId || ""));
   if (!job || !canAccessJob(req, job) || job.status !== "done" || !job.outputPath || !fs.existsSync(job.outputPath)) {
     return res.status(404).json({ error: "Enhanced video expired. Please re-process." });
@@ -907,21 +913,36 @@ app.post("/api/zernio/publish", async (req, res) => {
     job.upload.percent = 92;
     broadcast(job);
 
-    // LOCKED TikTok privacy & interaction settings (no draft, no client overrides).
+    // LOCKED TikTok privacy & settings matching working IPA ZernioUploader (no draft, no client overrides).
+    const outFilename = `novedia_${job.id.slice(0, 8)}.mp4`;
     const body = {
-      content: String(caption || job.caption?.text || "#novedia #fyp").slice(0, 2200),
-      mediaItems: [{ type: "video", url: publicUrl }],
+      content: String(caption || job.caption?.text || "#novedia #fyp").trim().slice(0, 2200),
+      mediaItems: [{
+        type: "video",
+        url: publicUrl,
+        filename: outFilename,
+        mimeType: "video/mp4"
+      }],
       platforms: [{
         platform: "tiktok",
-        accountId: safeAccountId,
-        platformSpecificData: {
-          privacy_level: "PUBLIC_TO_EVERYONE",
-          allow_comment: true,
-          allow_duet: true,
-          allow_stitch: true
-        }
-      }]
+        accountId: safeAccountId
+      }],
+      tiktokSettings: {
+        privacy_level: "PUBLIC_TO_EVERYONE",
+        allow_comment: true,
+        allow_duet: true,
+        allow_stitch: true,
+        commercial_content_type: "none",
+        content_preview_confirmed: true,
+        express_consent_given: true,
+        media_type: "video",
+        auto_add_music: false,
+        video_made_with_ai: false
+      }
     };
+
+    const safeProfileId = typeof profileId === "string" ? profileId.trim() : "";
+    if (safeProfileId) body.profileId = safeProfileId;
 
     if (publishMode === "schedule") {
       body.scheduledFor = scheduledFor;
@@ -932,14 +953,25 @@ app.post("/api/zernio/publish", async (req, res) => {
 
     const postRes = await fetchWithTimeout(`${ZERNIO_BASE}/posts`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      headers: {
+        Authorization: `Bearer ${key}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": crypto.randomUUID()
+      },
       body: JSON.stringify(body)
     });
     const postData = await postRes.json().catch(() => ({}));
+    if (postRes.status === 207) {
+      const pErr = (postData.post?.platforms || []).find(p => p?.errorMessage)?.errorMessage;
+      throw new Error(pErr || postData.error || postData.message || "TikTok rejected the publish request (HTTP 207).");
+    }
     if (!postRes.ok) throw new Error(postData.error || postData.message || "TikTok publish failed");
 
-    const postId = postData.post?._id || postData._id || postData.id || `NVD-${job.id.slice(0, 6).toUpperCase()}`;
-    const rawPostUrl = postData.post?.platformPostUrl || postData.url || "";
+    const postObj = postData.post || postData;
+    const postId = postObj._id || postObj.id || `NVD-${job.id.slice(0, 6).toUpperCase()}`;
+    const firstPlat = Array.isArray(postObj.platforms) ? postObj.platforms[0] : null;
+    if (firstPlat?.errorMessage) throw new Error(firstPlat.errorMessage);
+    const rawPostUrl = firstPlat?.platformPostUrl || postObj.platformPostUrl || postData.url || "";
     const postUrl = publishMode === "schedule"
       ? (rawPostUrl || null)
       : (rawPostUrl || "https://www.tiktok.com");

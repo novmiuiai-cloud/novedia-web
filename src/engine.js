@@ -169,15 +169,16 @@ function enhanceVideo({ inputPath, outputPath, info: preProbedInfo, onLog, onPro
         "-map", "[vout]"
       ];
       if (info.hasAudio) {
-        args.push("-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
+        args.push("-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2");
       }
 
       log(`Applying smooth playback optimization (${br.targetMbps}M target, max ${br.maxrateMbps}M)`);
 
-      // LOCKED H.264 Main L4.2 encoding structure matching original 18M/30M/48M recipe.
+      // LOCKED H.264 Main L4.2 encoding structure matching original 18M/30M/48M recipe + IPA BT.709 tags.
       args.push(
         "-c:v", "libx264", "-profile:v", "main", "-level:v", "4.2",
         "-pix_fmt", "yuv420p", "-preset", "superfast",
+        "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
         "-bf", "0", "-g", String(gop), "-keyint_min", String(gop),
         "-sc_threshold", "0", "-coder", "1",
         "-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M",

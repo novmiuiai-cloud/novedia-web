@@ -371,7 +371,11 @@ test("DOM IDs, CSP hygiene, locked engine recipe, and SW cache version stay alig
   assert.ok(engineJs.includes('"-profile:v", "main", "-level:v", "4.2"'));
   assert.ok(engineJs.includes('"-bf", "0"'));
   assert.ok(engineJs.includes('"-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M"'));
-  assert.ok(engineJs.includes('"-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"'));
+  assert.ok(engineJs.includes('"-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"'));
+  assert.ok(engineJs.includes('"-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-ac", "2"'));
+  const serverJs = fs.readFileSync(path.join(ROOT, "src/server.js"), "utf8");
+  assert.ok(serverJs.includes("tiktokSettings:"));
+  assert.ok(serverJs.includes('"Idempotency-Key"'));
   assert.ok(engineJs.includes("title=novedia"));
   assert.ok(engineJs.includes("comment=novedia"));
   assert.ok(engineJs.includes("encoder=novedia"));
