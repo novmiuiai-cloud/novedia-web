@@ -6,7 +6,7 @@
 
   // Hard lock iOS pinch-zoom, double-tap zoom & scroll bounce
   ["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))e.preventDefault()},{passive:false});
+  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))if(e.target&&e.target.closest&&e.target.closest(".log"))return;e.preventDefault()},{passive:false});
   let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<280&&!e.target.closest("input,textarea"))e.preventDefault();lt=n},{passive:false});
   document.addEventListener("blur",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>window.scrollTo(0,0),60)},true);
 
@@ -24,11 +24,12 @@
     window.scrollTo(0,0);
   };
   const stop=()=>{if(S.es){S.es.close();S.es=null}if(S.pt){clearInterval(S.pt);S.pt=null}};
-  const logs=(el,arr)=>{el.innerHTML=(arr||[]).slice(-5).map(l=>`<div class="ll"><span class="lt">${esc(l.time)}</span><span class="lo">&#10003;</span><span>${esc(l.text)}</span></div>`).join("")};
+  const logs=(el,arr)=>{el.innerHTML=(arr||[]).map(l=>`<div class="ll"><span class="lt">${esc(l.time)}</span><span class="lo">&#10003;</span><span>${esc(l.text)}</span></div>`).join("");el.scrollTop=el.scrollHeight;};
+let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().slice(0,8);const _pushPre=m=>{_preLogs.push({time:_nowT(),text:m});const e=$("procLogs");if(e)logs(e,_preLogs);};const _mergeLogs=a=>[..._preLogs,...(a||[])];
   const capCnt=()=>{$("capCount").textContent=`${$("captionInput").value.length}/2200`};
 
   async function syncQuota(){
-    try{const q=await(await fetch("/api/quota")).json();const p=$("quotaPill");p.textContent=`${q.remaining}/${q.limit}`;p.className=`pill ${q.remaining>0?"pill-ok":"pill-beta"}`}catch{}
+    try{const q=await(await fetch("/api/quota")).json();if(typeof q.remaining==="number")_qRem=q.remaining;const p=$("quotaPill");p.textContent=`${q.remaining}/${q.limit}`;p.className=`pill ${q.remaining>0?"pill-ok":"pill-beta"}`}catch{}
   }
   function drawChips(act){
     const b=$("presetChips");b.innerHTML="";
@@ -67,17 +68,17 @@
         el.className=`stp ${st==="done"?"done":st==="active"?"active":""}`;
         el.textContent=st==="done"?`${l} ✓`:st==="active"?`${l} •`:l;if(st==="done")dc++;
       });
-      $("procStep").textContent=`Stage ${Math.min(4,dc+1)} / 4`;logs($("procLogs"),j.logs);
+      $("procStep").textContent=`Stage ${Math.min(4,dc+1)} / 4`;logs($("procLogs"),_mergeLogs(j.logs));
     }else if(j.status==="done"){
       if(j.upload&&j.upload.phase&&j.upload.phase!=="error")applyUp(j);
       else if(S.sub==="view-process"){
         $("doneSub").textContent=`${j.filename} • Ready to save or post`;
         $("doneRes").textContent=res(j.outputInfo);$("doneSize").textContent=mb(j.outputInfo?.sizeBytes);
-        logs($("doneLogs"),j.logs);show("view-done");
+        logs($("doneLogs"),_mergeLogs(j.logs));void(!_doneWait&&(_doneWait=setTimeout(()=>{_doneWait=0;show("view-done");const dl=$("doneLogs");if(dl)dl.scrollTop=dl.scrollHeight;syncQuota();},850)));
       }
     }else if(j.status==="error"){stop();toast(j.error||"Render failed.");show("view-home")}
   }
-  function watchJob(id){
+  function watchJob(id){if(_doneWait){clearTimeout(_doneWait);_doneWait=0;}
     stop();
     try{
       const es=new EventSource(`/api/jobs/${id}/stream`),on=e=>{try{applyJob(JSON.parse(e.data))}catch{}};
@@ -103,10 +104,10 @@
     $("procTitle").textContent="Uploading Source";$("procSub").textContent=`${S.file.name} • ${mb(S.file.size)}`;
     $("procPct").textContent="0%";$("procBar").style.width="0%";$("procEta").textContent="Uploading...";$("procLogs").innerHTML="";
     const fd=new FormData();fd.append("video",S.file);fd.append("codec",S.codec);
-    const x=new XMLHttpRequest();x.open("POST","/api/jobs");
+    const x=new XMLHttpRequest();x.open("POST","/api/jobs");let _um=0;if(x.upload){x.upload.addEventListener("progress",ev=>{if(!ev.lengthComputable)return;const p=Math.round(ev.loaded*100/ev.total);if(p>=_um+25&&p<100){_um=Math.floor(p/25)*25;_pushPre("Uploading video ("+p+"%)");}});x.upload.addEventListener("load",()=>_pushPre("Upload complete (100%)"));}
     x.upload.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);$("procPct").textContent=`${p}%`;$("procBar").style.width=`${p}%`}};
     x.onload=()=>{syncQuota();let d={};try{d=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300&&d.jobId){applyJob(d.job);watchJob(d.jobId)}else{toast(d.error||"Upload failed.");$("btnProcess").disabled=false;show("view-home")}};
-    x.onerror=()=>{toast("Network error.");$("btnProcess").disabled=false;show("view-home")};x.send(fd);
+    x.onerror=()=>{syncQuota().then(()=>toast(_qRem<=0?"Daily limit reached (0/3). Resets at 00:00 WIB.":"Network error."));$("btnProcess").disabled=false;show("view-home")};x.send(fd);
   };
 
   const reset=()=>{stop();S.file=null;S.job=null;$("fileInput").value="";$("dropzone").classList.remove("selected");$("dzTitle").textContent="Upload Video";$("dzMeta").textContent="MP4, MOV • Max 100 MB (90s) • 3/day";$("dzChange").classList.add("hidden");$("btnProcess").disabled=true;show("view-home")};
@@ -185,3 +186,5 @@
   if("serviceWorker"in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
   drawSet();initHealth();syncQuota();
 })();
+
+;(()=>{const fi=document.querySelector('input[type="file"]');if(fi)fi.addEventListener("change",()=>{const f=fi.files&&fi.files[0];if(f)window.__selFileInfo=f.name+" ("+(f.size/1e6).toFixed(1)+" MB)";});const pb=[...document.querySelectorAll("button")].find(b=>/Process Video/i.test(b.textContent));if(pb)pb.addEventListener("click",ev=>{if(_qRem<=0){ev.stopImmediatePropagation();ev.preventDefault();toast("Daily limit reached (0/3). Resets at 00:00 WIB.");return;}const f=fi&&fi.files&&fi.files[0];if(!f)return;_preLogs=[];_pushPre("Input selected: "+f.name+" ("+(f.size/1e6).toFixed(1)+" MB)");_pushPre("Uploading video to server...");},true);})();

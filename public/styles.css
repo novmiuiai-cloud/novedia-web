@@ -29,7 +29,7 @@ h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.2px}.sub{margin:2px 
 .pct{font-size:22px;font-weight:800;color:var(--em)}.bar{height:6px;border-radius:99px;background:#1c2633;overflow:hidden}.bf{height:100%;width:0;background:var(--em);transition:width .25s}
 .stgs{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.stp{font-size:10.5px;font-weight:600;text-align:center;padding:5px 2px;border-radius:99px;background:var(--sf2);border:1px solid var(--bd);color:var(--mt)}
 .stp.active{border-color:var(--tx);color:var(--tx)}.stp.done{background:var(--emd);border-color:var(--emb);color:var(--em)}
-.term{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.45;color:#cbd5e1;max-height:132px;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
+.term{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;line-height:1.45;color:#cbd5e1;max-height:132px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;display:flex;flex-direction:column;justify-content:flex-end;gap:2px}
 .ll{display:flex;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lt{color:#64748b}.lo{color:var(--em)}
 .met{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding-top:6px;border-top:1px solid var(--bd);text-align:center}.ml{font-size:10px;color:var(--mt)}.mv{font-size:11.5px;font-weight:700;white-space:nowrap}
 .kv{display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-top:1px solid rgba(30,42,56,.6);font-size:12px}.kv:first-child{border-top:0;padding-top:0}.kv:last-child{padding-bottom:0}.kk{color:var(--mt)}.kvv{font-weight:600;text-align:right}
@@ -45,3 +45,5 @@ textarea{height:68px;resize:none;line-height:1.3;font-size:16px}
 .nav{flex:0 0 auto;border-top:1px solid var(--bd);background:var(--bg);padding:6px 12px calc(6px + env(safe-area-inset-bottom))}
 .ni{display:grid;grid-template-columns:repeat(3,1fr)}.nb{background:none;border:0;color:var(--mt);font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}.nb.active{color:var(--em)}.nb svg{width:19px;height:19px}
 .hidden{display:none!important}
+
+.log::-webkit-scrollbar{width:3px}.log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px}
