@@ -16,11 +16,14 @@ function probeVideo(inputPath) {
   if (!v) throw new Error("No video stream found");
   const [num, den] = (v.r_frame_rate || "30/1").split("/").map(Number);
   const fps = den ? Math.round(num / den) : 30;
+  let width = v.width || 0, height = v.height || 0;
+  const sd = (v.side_data_list || []).find(x => typeof x.rotation === "number");
+  const rot = Math.abs(sd ? sd.rotation : Number(v.tags?.rotate || 0));
+  if (rot === 90 || rot === 270) [width, height] = [height, width];
   const sizeBytes = fs.existsSync(inputPath) ? fs.statSync(inputPath).size : 0;
   return {
     duration: parseFloat(data.format?.duration || v.duration || "0"),
-    width: v.width || 0,
-    height: v.height || 0,
+    width, height,
     fps: Math.max(15, Math.min(60, fps || 30)),
     hasAudio: Boolean(a),
     codec: v.codec_name || "unknown",
@@ -36,19 +39,27 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
     const stage = (k, s) => onStage && onStage(k, s);
     const prog = (p, eta) => onProgress && onProgress(p, eta);
 
-    stage("enhance", "active");
-    prog(5, Math.max(3, Math.round(info.duration * 1.4)));
-    log(`File loaded (${(info.sizeBytes / 1e6).toFixed(1)} MB, ${info.width}x${info.height} ${info.fps}fps)`);
-    log("HD Clarity & Luma-Only Sharpen active");
+    const shortSide = Math.min(info.width, info.height);
+    const needsScale = shortSide > 1080;
+    const outShort = needsScale ? 1080 : shortSide;
+    const wmW = Math.max(160, Math.floor((outShort * 0.48) / 2) * 2);
 
+    stage("enhance", "active");
+    prog(6, Math.max(3, Math.round(info.duration * 0.6)));
+    log(`Video loaded (${(info.sizeBytes / 1e6).toFixed(1)} MB)`);
+    log("Optimizing clarity & detail");
+
+    const scalePart = needsScale
+      ? "scale='if(gt(iw,ih),-2,trunc(min(1080,iw)/2)*2)':'if(gt(iw,ih),trunc(min(1080,ih)/2)*2,-2)':flags=bilinear,"
+      : "";
     const vFilter = [
-      "[0:v]eq=contrast=1.06:brightness=0.01:saturation=1.12:gamma=0.98",
-      "unsharp=lx=5:ly=5:la=0.85:cx=3:cy=3:ca=0.0[base]",
-      "[base][1:v]overlay=(W-w)/2:(H-h)/2:format=auto[vout]"
-    ].join(",");
+      `[0:v]${scalePart}eq=contrast=1.06:brightness=0.01:saturation=1.12:gamma=0.98,unsharp=lx=3:ly=3:la=0.90:cx=3:cy=3:ca=0.0[base]`,
+      `[1:v]scale=${wmW}:-2:flags=bilinear[wm]`,
+      `[base][wm]overlay=(W-w)/2:(H-h)/2:format=yuv420[vout]`
+    ].join(";");
 
     const args = [
-      "-y", "-hide_banner", "-loglevel", "error",
+      "-y", "-hide_banner", "-loglevel", "error", "-threads", "0",
       "-progress", "pipe:1", "-nostats",
       "-i", inputPath, "-i", WM_PATH,
       "-filter_complex", vFilter,
@@ -57,18 +68,17 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
     if (info.hasAudio) {
       args.push("-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
     }
+    log("Applying anti-lag optimization");
     if (codec === "hevc") {
-      log(`Encoder: HEVC Max (b=0, GOP=${gop}, max 26M)`);
       args.push(
         "-c:v", "libx265", "-tag:v", "hvc1", "-pix_fmt", "yuv420p",
-        "-preset", "veryfast", "-b:v", "16M", "-maxrate", "26M", "-bufsize", "40M",
+        "-preset", "superfast", "-b:v", "16M", "-maxrate", "26M", "-bufsize", "40M",
         "-x265-params", `bframes=0:keyint=${gop}:min-keyint=${gop}:scenecut=0:log-level=error`
       );
     } else {
-      log(`Encoder: H.264 Anti-Lag (Main L4.2, b=0, 18M/30M)`);
       args.push(
         "-c:v", "libx264", "-profile:v", "main", "-level:v", "4.2",
-        "-pix_fmt", "yuv420p", "-preset", "veryfast",
+        "-pix_fmt", "yuv420p", "-preset", "superfast",
         "-bf", "0", "-g", String(gop), "-keyint_min", String(gop),
         "-sc_threshold", "0", "-coder", "1",
         "-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M"
@@ -90,20 +100,19 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
     const ff = spawn("ffmpeg", args);
 
     ff.stdout.on("data", chunk => {
-      const lines = chunk.toString().split(/\r?\n/);
-      for (const line of lines) {
+      for (const line of chunk.toString().split(/\r?\n/)) {
         if (line.startsWith("out_time_us=")) {
           const us = Number(line.slice(12));
           if (Number.isFinite(us) && us > 0 && info.duration > 0) {
             const ratio = Math.min(1, us / 1e6 / info.duration);
-            const pct = Math.min(88, Math.max(8, Math.round(8 + ratio * 80)));
+            const pct = Math.min(90, Math.max(8, Math.round(8 + ratio * 82)));
             const elapsed = (Date.now() - startedAt) / 1000;
             const eta = ratio > 0.05 ? Math.max(1, Math.round((elapsed / ratio) * (1 - ratio) + 1)) : null;
             if (!gradingMarked && pct >= 42) {
               gradingMarked = true;
               stage("enhance", "done");
               stage("grading", "active");
-              log("Highlight-Safe Punchy Grade active");
+              log("Enhancing color & lighting");
             }
             prog(pct, eta);
           }
@@ -113,22 +122,26 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
 
     ff.stderr.on("data", d => (err += d.toString()));
     ff.on("close", code => {
-      if (code !== 0) return reject(new Error(err.trim() || `ffmpeg exit ${code}`));
+      if (code !== 0) {
+        console.error("FFMPEG:", err.trim());
+        return reject(new Error("Unable to process video. Please try another file."));
+      }
       try {
         stage("enhance", "done");
         stage("grading", "done");
         stage("captions", "done");
-        log("Auto captions & 5 hashtags ready");
+        log("Preparing caption & hashtags");
         stage("bypass", "active");
-        prog(94, 1);
+        prog(95, 1);
         const oqm = patchOQM(outputPath);
         const outInfo = probeVideo(outputPath);
         stage("bypass", "done");
         prog(100, 0);
-        log(`Compression bypass ready (${oqm.brand}, +${oqm.tailBytes}B, 100%)`);
+        log("Novedia Engine ready (100%)");
         resolve({ inputInfo: info, outputInfo: outInfo, oqm });
       } catch (e) {
-        reject(e);
+        console.error("FINALIZE:", e.message);
+        reject(new Error("Unable to finalize video output."));
       }
     });
   });

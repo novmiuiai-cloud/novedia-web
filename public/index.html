@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOVEDIA">
 <title>NOVEDIA — Engine 4.5 Beta</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/styles.css">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/styles.css?v=45c">
 </head>
 <body>
 <div class="app">
@@ -18,7 +18,7 @@
   </header>
   <main>
     <section class="view active" id="view-home">
-      <div><h1>Lossless Video Upload</h1><p class="sub">Beta Version &bull; Auto HD optimization &amp; TikTok OQM compression bypass.</p></div>
+      <div><h1>Lossless Video Upload</h1><p class="sub">Beta Version &bull; Auto HD optimization &amp; TikTok optimization via Novedia Engine.</p></div>
       <input type="file" id="fileInput" accept="video/mp4,video/quicktime,video/*" class="hidden">
       <div class="dz" id="dropzone">
         <div class="dz-i">&#8593;</div>
@@ -29,10 +29,10 @@
       <button class="btn btn-p" id="btnProcess" disabled>Process Video</button>
       <div class="card">
         <div class="clbl"><span>Automatic Pipeline</span><span>ENGINE 4.5 BETA</span></div>
-        <div class="pr"><span>&#10023; HD Clarity &amp; Luma Sharpen</span><span class="tag">AUTO</span></div>
-        <div class="pr"><span>&#9673; Highlight-Safe Punchy Grade</span><span class="tag">AUTO</span></div>
+        <div class="pr"><span>&#10023; HD Clarity Enhancement</span><span class="tag">AUTO</span></div>
+        <div class="pr"><span>&#9673; Auto Color Optimization</span><span class="tag">AUTO</span></div>
         <div class="pr"><span>&#8862; Auto Captions &amp; 5 Hashtags</span><span class="tag">AUTO</span></div>
-        <div class="pr"><span>&#9672; Compression Bypass (OQM)</span><span class="tag">AUTO</span></div>
+        <div class="pr"><span>&#9672; Novedia Engine</span><span class="tag">AUTO</span></div>
       </div>
     </section>
 
@@ -52,7 +52,7 @@
       <div class="card">
         <div class="row"><span>Total Progress</span><span class="pct">100%</span></div>
         <div class="bar"><div class="bf" style="width:100%"></div></div>
-        <div class="met"><div><div class="ml">Resolution</div><div class="mv" id="doneRes">1080p</div></div><div><div class="ml">Compression</div><div class="mv" style="color:var(--em)">OQM</div></div><div><div class="ml">Size</div><div class="mv" id="doneSize">0 MB</div></div></div>
+        <div class="met"><div><div class="ml">Resolution</div><div class="mv" id="doneRes">1080p</div></div><div><div class="ml">Compression</div><div class="mv" style="color:var(--em)">Novedia Engine</div></div><div><div class="ml">Size</div><div class="mv" id="doneSize">0 MB</div></div></div>
       </div>
       <div class="card"><div class="clbl"><span>Realtime Process Log</span><span class="pill pill-ok">DONE</span></div><div class="term" id="doneLogs"></div></div>
       <div style="display:flex;flex-direction:column;gap:7px">
@@ -71,7 +71,7 @@
         <textarea id="captionInput" maxlength="2200"></textarea>
       </div>
       <div class="card">
-        <div class="kv"><span class="kk">Output Quality</span><span class="kvv" id="postQual">OQM Bypass</span></div>
+        <div class="kv"><span class="kk">Output Quality</span><span class="kvv" id="postQual">Novedia Engine</span></div>
         <div class="kv"><span class="kk">Visibility</span><span class="kvv">Public</span></div>
       </div>
       <div class="card hidden" id="schedDrawer">
@@ -103,7 +103,7 @@
       <div class="card">
         <div class="kv"><span class="kk">TikTok Account</span><span class="kvv" id="okAcct">-</span></div>
         <div class="kv"><span class="kk">Status</span><span class="kvv"><span class="pill pill-ok" id="okStatus">Published</span></span></div>
-        <div class="kv"><span class="kk">Quality</span><span class="kvv" id="okQual">OQM Bypass</span></div>
+        <div class="kv"><span class="kk">Quality</span><span class="kvv" id="okQual">Novedia Engine</span></div>
         <div class="kv"><span class="kk">Time</span><span class="kvv" id="okTime">Just now</span></div>
         <div class="kv"><span class="kk">Post ID</span><span class="kvv" id="okId">-</span></div>
       </div>
@@ -137,7 +137,7 @@
         <div class="clbl"><span>Credits &amp; MIT License</span><span>NOVEDIA 4.5</span></div>
         <div class="kv"><span class="kk">CREATOR</span><span class="kvv">Novedia</span></div>
         <div class="kv"><span class="kk">COLLABORATOR</span><span class="kvv">Novedia Engine Team</span></div>
-        <div class="kv"><span class="kk">Stack</span><span class="kvv">FFmpeg &bull; OQM &bull; Node &bull; MIT</span></div>
+        <div class="kv"><span class="kk">Stack</span><span class="kvv">FFmpeg &bull; Node.js &bull; MIT</span></div>
       </div>
     </section>
   </main>
@@ -148,6 +148,6 @@
   </div></nav>
 </div>
 <div class="toast" id="toast"><span class="dot" style="color:var(--em)"></span><span id="toastText"></span></div>
-<script src="/app.js"></script>
+<script src="/app.js?v=45c"></script>
 </body>
 </html>

@@ -122,7 +122,7 @@
   }
   $("btnGoPost").onclick=()=>{
     if(!S.job)return;drawPostAcct();$("captionInput").value=S.job.caption?.text||"#novedia #fyp";capCnt();
-    drawChips(S.job.caption?.category||"auto");$("postQual").textContent=`${res(S.job.outputInfo)} • OQM`;
+    drawChips(S.job.caption?.category||"auto");$("postQual").textContent=`${res(S.job.outputInfo)} • Novedia Engine`;
     $("schedDrawer").classList.add("hidden");const tz=Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Jakarta";
     $("tzLabel").textContent=tz;const d=new Date(Date.now()+36e5);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());$("schedDateTime").value=d.toISOString().slice(0,16);show("view-post");
   };
@@ -140,7 +140,7 @@
       stop();$("okTitle").textContent=mode==="schedule"?"Scheduled Successfully":"Upload Successful";
       $("okDesc").textContent=mode==="schedule"?"Queued for automatic TikTok publishing via Zernio.":"Published to TikTok in original quality.";
       $("okAcct").textContent=`@${sel.username}`;$("okStatus").textContent=mode==="schedule"?"Scheduled":"Published";
-      $("okQual").textContent=`${res(S.job.outputInfo)} • OQM`;$("okTime").textContent=mode==="schedule"?sf.replace("T"," "):`Just now • ${new Date().toTimeString().slice(0,5)}`;
+      $("okQual").textContent=`${res(S.job.outputInfo)} • Novedia Engine`;$("okTime").textContent=mode==="schedule"?sf.replace("T"," "):`Just now • ${new Date().toTimeString().slice(0,5)}`;
       $("okId").textContent=d.postId;$("btnViewTT").href=d.postUrl||"https://www.tiktok.com";show("view-success");
     }catch(e){toast(e.message||"Publish failed.");show("view-post")}
   }

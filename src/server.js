@@ -165,7 +165,7 @@ async function processNext() {
     broadcast(job, "done");
   } catch (e) {
     job.status = "error";
-    job.error = e.message || "Render failed";
+    console.error("JOB:", e.message); job.error = "Unable to process video. Please try another file.";
     addLog(job, `Error: ${job.error}`);
     unlinkSafe(job.inputPath);
     unlinkSafe(job.outputPath);
@@ -274,7 +274,7 @@ app.post("/api/jobs", (req, res, next) => {
         progress: 0,
         etaSec: null,
         stages: { enhance: "pending", grading: "pending", captions: "pending", bypass: "pending" },
-        logs: [{ time: nowTime(), text: `Queued (${(req.file.size / 1e6).toFixed(1)} MB)` }],
+        logs: [{ time: nowTime(), text: "Video added to queue" }],
         inputInfo: info,
         outputInfo: null,
         oqm: null,
@@ -489,6 +489,6 @@ app.use((err, _, res, __) => {
   res.status(500).json({ error: err.message || "Internal server error." });
 });
 
-app.listen(PORT, "0.0.0.0", () => {
+app.listen(PORT, "127.0.0.1", () => {
   console.log(`Novedia Web listening on 127.0.0.1:${PORT}`);
 });
