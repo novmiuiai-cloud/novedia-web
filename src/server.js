@@ -262,7 +262,7 @@ app.post("/api/jobs", (req, res, next) => {
         unlinkSafe(req.file.path);
         return res.status(400).json({ error: `Video duration must be under ${MAX_DURATION_SEC} seconds.` });
       }
-      const codec = req.body?.codec === "hevc" ? "hevc" : "h264";
+      const codec = req.body?.codec === "h264" ? "h264" : "h264";
       const id = crypto.randomBytes(5).toString("hex");
       const outPath = path.join(TMP_DIR, `out_${id}.mp4`);
       const caption = generateCaption({ filename: req.file.originalname, info });

@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="NOVEDIA">
 <title>NOVEDIA — Engine 4.5 Beta</title>
-<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/styles.css?v=45d">
+<link rel="manifest" href="/manifest.json"><link rel="icon" href="/icon.svg"><link rel="apple-touch-icon" href="/icon-192.png"><link rel="stylesheet" href="/styles.css?v=45e">
 </head>
 <body>
 <div class="app">
@@ -44,7 +44,7 @@
         <div class="row sub"><span id="procEta">Estimating...</span><span id="procStep">Stage 1 / 4</span></div>
       </div>
       <div class="stgs"><div class="stp" id="st-enhance">Enhance</div><div class="stp" id="st-grading">Grading</div><div class="stp" id="st-captions">Captions</div><div class="stp" id="st-bypass">Bypass</div></div>
-      <div class="card"><div class="clbl"><span>Realtime Process Log</span><span class="tag">STREAM</span></div><div class="term" id="procLogs"></div></div>
+      <div class="card log-card"><div class="clbl"><span>Realtime Process Log</span><span class="tag">STREAM</span></div><div class="term" id="procLogs"></div></div>
     </section>
 
     <section class="view" id="view-done">
@@ -54,7 +54,7 @@
         <div class="bar"><div class="bf" style="width:100%"></div></div>
         <div class="met"><div><div class="ml">Resolution</div><div class="mv" id="doneRes">1080p</div></div><div><div class="ml">Compression</div><div class="mv" style="color:var(--em)">Novedia Engine</div></div><div><div class="ml">Size</div><div class="mv" id="doneSize">0 MB</div></div></div>
       </div>
-      <div class="card"><div class="clbl"><span>Realtime Process Log</span><span class="pill pill-ok">DONE</span></div><div class="term" id="doneLogs"></div></div>
+      <div class="card log-card"><div class="clbl"><span>Realtime Process Log</span><span class="pill pill-ok">DONE</span></div><div class="term" id="doneLogs"></div></div>
       <div style="display:flex;flex-direction:column;gap:7px">
         <button class="btn btn-s" id="btnSave">&#8595; Save Video</button>
         <button class="btn btn-p" id="btnGoPost">&#8593; Post TikTok</button>
@@ -129,16 +129,8 @@
         <button class="btn btn-s" id="btnTestKey" style="padding:8px">Save &amp; Test Connection</button>
         <div id="settingsAcctList" class="sub" style="margin:0">No TikTok account synced.</div>
       </div>
-      <div class="card">
-        <div class="row"><strong style="font-size:13px">Video Codec</strong><span class="pill pill-ok">18-30 Mbps</span></div>
-        <div class="seg"><button class="sb active" id="codecH264" type="button">H.264 Anti-Lag</button><button class="sb" id="codecHevc" type="button">HEVC Max</button></div>
-      </div>
-      <div class="card">
-        <div class="clbl"><span>Credits &amp; MIT License</span><span>NOVEDIA 4.5</span></div>
-        <div class="kv"><span class="kk">CREATOR</span><span class="kvv">Novedia</span></div>
-        <div class="kv"><span class="kk">COLLABORATOR</span><span class="kvv">Novedia Engine Team</span></div>
-        <div class="kv"><span class="kk">Stack</span><span class="kvv">FFmpeg &bull; Node.js &bull; MIT</span></div>
-      </div>
+      
+      <div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-b">&#9679;</span>DEVELOPERS &amp; CONTRIBUTORS</div><div class="cr-row"><div class="cr-ic ic-b">&#9787;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Novedia</span><span class="cr-bg ic-b">CREATOR</span></div><div class="cr-ds">Creator, workflow architect, device tester, and lead developer of Novedia.</div></div></div><div class="cr-row"><div class="cr-ic ic-t">&#10022;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Novedia Engine Team</span><span class="cr-bg ic-t">COLLABORATOR</span></div><div class="cr-ds">Technical architecture collaborator, FFmpeg/Web porting, and render, OQM &amp; Zernio pipeline optimization.</div></div></div></div><div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-t">&#9632;</span>TECHNOLOGIES &amp; OPEN SOURCE</div><div class="cr-row"><div class="cr-ic ic-t">&#8776;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Open Quality Method (OQM)</span><span class="cr-bg ic-t">MIT</span></div><div class="cr-ds">Naveen Gunawardana &amp; OQM contributors &mdash; MP4 Silent-Tail architecture (excluding MPL-2.0 ProRes) ported natively to Node.js.</div></div></div><div class="cr-row"><div class="cr-ic ic-i">&#9776;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Silent-Tail Reference (buwryme)</span><span class="cr-bg ic-i">MIT</span></div><div class="cr-ds">miles (buwryme/tiktok-lossless-upload, commit 348c179f) &mdash; binary MP4 Silent-Tail atom reference.</div></div></div><div class="cr-row"><div class="cr-ic ic-r">&#10148;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">Zernio API</span><span class="cr-bg ic-r">UPLOAD</span></div><div class="cr-ds">Presigned upload &amp; direct TikTok publishing infrastructure (local per-device BYOK API key).</div></div></div><div class="cr-row"><div class="cr-ic ic-b">&#9881;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">FFmpeg &amp; Node.js</span><span class="cr-bg ic-b">ENGINE</span></div><div class="cr-ds">Single-engine H.264 video processing, OQM binary patching, and mobile-first PWA runtime.</div></div></div></div><div class="card cr-card"><div class="cr-hd"><span class="cr-dot ic-a">&#10003;</span>LICENSE &amp; COMPLIANCE</div><div class="cr-row"><div class="cr-ic ic-a">&#9783;</div><div class="cr-bd"><div class="cr-top"><span class="cr-nm">MIT License Clean</span><span class="cr-bg ic-a">OPEN</span></div><div class="cr-ds">The OQM Silent-Tail module complies with the MIT License &mdash; full LICENSE file and attribution in the repository.</div></div></div></div>
     </section>
   </main>
   <nav class="nav"><div class="ni">
@@ -148,6 +140,6 @@
   </div></nav>
 </div>
 <div class="toast" id="toast"><span class="dot" style="color:var(--em)"></span><span id="toastText"></span></div>
-<script src="/app.js?v=45d"></script>
+<script src="/app.js?v=45e"></script>
 </body>
 </html>

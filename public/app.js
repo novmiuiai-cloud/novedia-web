@@ -1,12 +1,12 @@
 (()=>{
   const $=id=>document.getElementById(id),K="nv_zk",A="nv_za",C="nv_c";
   const esc=s=>String(s||"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
-  const S={sub:"view-home",file:null,job:null,es:null,pt:null,presets:[],codec:localStorage.getItem(C)||"h264",zk:localStorage.getItem(K)||"",accts:JSON.parse(localStorage.getItem(A)||"[]"),aid:""};
+  const S={sub:"view-home",file:null,job:null,es:null,pt:null,presets:[],codec:"h264",zk:localStorage.getItem(K)||"",accts:JSON.parse(localStorage.getItem(A)||"[]"),aid:""};
   if(S.accts.length)S.aid=S.accts[0].id;
 
   // Hard lock iOS pinch-zoom, double-tap zoom & scroll bounce
   ["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))if(e.target&&e.target.closest&&e.target.closest(".log"))return;e.preventDefault()},{passive:false});
+  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))if(e.target&&e.target.closest&&e.target.closest(".log,#view-settings"))return;e.preventDefault()},{passive:false});
   let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<280&&!e.target.closest("input,textarea"))e.preventDefault();lt=n},{passive:false});
   document.addEventListener("blur",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>window.scrollTo(0,0),60)},true);
 
@@ -103,7 +103,7 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
     if(!S.file)return;$("btnProcess").disabled=true;show("view-process");
     $("procTitle").textContent="Uploading Source";$("procSub").textContent=`${S.file.name} • ${mb(S.file.size)}`;
     $("procPct").textContent="0%";$("procBar").style.width="0%";$("procEta").textContent="Uploading...";$("procLogs").innerHTML="";
-    const fd=new FormData();fd.append("video",S.file);fd.append("codec",S.codec);
+    const fd=new FormData();fd.append("video",S.file);fd.append("codec","h264");
     const x=new XMLHttpRequest();x.open("POST","/api/jobs");let _um=0;if(x.upload){x.upload.addEventListener("progress",ev=>{if(!ev.lengthComputable)return;const p=Math.round(ev.loaded*100/ev.total);if(p>=_um+25&&p<100){_um=Math.floor(p/25)*25;_pushPre("Uploading video ("+p+"%)");}});x.upload.addEventListener("load",()=>_pushPre("Upload complete (100%)"));}
     x.upload.onprogress=ev=>{if(ev.lengthComputable){const p=Math.round(ev.loaded/ev.total*100);$("procPct").textContent=`${p}%`;$("procBar").style.width=`${p}%`}};
     x.onload=()=>{syncQuota();let d={};try{d=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300&&d.jobId){applyJob(d.job);watchJob(d.jobId)}else{toast(d.error||"Upload failed.");$("btnProcess").disabled=false;show("view-home")}};
@@ -166,11 +166,11 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
     $("zernioKeyInput").value=S.zk;const on=Boolean(S.zk&&S.accts.length);
     $("zernioStatusPill").className=`pill ${on?"pill-ok":""}`;$("zernioStatusPill").textContent=on?"Connected":"Offline";
     $("settingsAcctList").textContent=S.accts.length?`Synced: ${S.accts.map(a=>"@"+a.username).join(", ")}`:"No TikTok account synced.";
-    $("codecH264").classList.toggle("active",S.codec==="h264");$("codecHevc").classList.toggle("active",S.codec==="hevc");
+    $("codecH264").classList.toggle("active",S.codec==="h264");$("codecHevc").classList.toggle("active",S.codec==="h264");
   }
   $("btnEye").onclick=()=>{const i=$("zernioKeyInput");i.type=i.type==="password"?"text":"password"};
   $("codecH264").onclick=()=>{S.codec="h264";localStorage.setItem(C,"h264");drawSet();toast("Codec: H.264 Anti-Lag")};
-  $("codecHevc").onclick=()=>{S.codec="hevc";localStorage.setItem(C,"hevc");drawSet();toast("Codec: HEVC Max")};
+  $("codecHevc").onclick=()=>{S.codec="h264";localStorage.setItem(C,"h264");drawSet();toast("Codec: HEVC Max")};
   $("btnTestKey").onclick=async()=>{
     const k=$("zernioKeyInput").value.trim();
     if(!k){localStorage.removeItem(K);localStorage.removeItem(A);S.zk="";S.accts=[];S.aid="";drawSet();return toast("API key cleared.")}

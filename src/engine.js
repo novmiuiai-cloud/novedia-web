@@ -68,13 +68,7 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
       args.push("-map", "0:a:0", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2");
     }
     log("Applying smooth playback optimization");
-    if (codec === "hevc") {
-      args.push(
-        "-c:v", "libx265", "-tag:v", "hvc1", "-pix_fmt", "yuv420p",
-        "-preset", "superfast", "-b:v", "16M", "-maxrate", "26M", "-bufsize", "40M",
-        "-x265-params", `bframes=0:keyint=${gop}:min-keyint=${gop}:scenecut=0:log-level=error`
-      );
-    } else {
+    
       args.push(
         "-c:v", "libx264", "-profile:v", "main", "-level:v", "4.2",
         "-pix_fmt", "yuv420p", "-preset", "superfast",
@@ -82,7 +76,7 @@ function enhanceVideo({ inputPath, outputPath, codec = "h264", onLog, onProgress
         "-sc_threshold", "0", "-coder", "1",
         "-b:v", "18M", "-maxrate", "30M", "-bufsize", "48M"
       );
-    }
+    
     args.push(
       "-map_metadata", "-1",
       "-metadata", "title=novedia",
