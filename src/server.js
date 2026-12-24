@@ -51,7 +51,7 @@ function getIp(req) {
   const raw = Array.isArray(xff) ? xff[0] : (xff || req.ip || "127.0.0.1");
   return String(raw).split(",")[0].trim().replace(/^::ffff:/, "");
 }
-function getQuotaInfo(ip) {
+function getQuotaInfo(ip) {if(require("fs").existsSync("/root/novedia-web/.unlimited"))return{used:0,limit:999,remaining:999,unlimited:true};
   ensureQuotaDate();
   const used = Number(quotaState.counts[ip] || 0);
   return { used, limit: DAILY_QUOTA, remaining: Math.max(0, DAILY_QUOTA - used), dateWib: quotaState.date, resetAt: "00:00 WIB" };

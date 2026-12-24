@@ -6,7 +6,7 @@
 
   // Hard lock iOS pinch-zoom, double-tap zoom & scroll bounce
   ["gesturestart","gesturechange","gestureend"].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
-  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))if(e.target&&e.target.closest&&e.target.closest(".log,#view-settings"))return;e.preventDefault()},{passive:false});
+  document.addEventListener("touchmove",e=>{if(e.touches.length>1||!e.target.closest("textarea,input,select"))if(e.target&&e.target.closest&&e.target.closest(".log,#procLogs,#doneLogs,#view-settings"))return;e.preventDefault()},{passive:false});
   let lt=0;document.addEventListener("touchend",e=>{const n=Date.now();if(n-lt<280&&!e.target.closest("input,textarea"))e.preventDefault();lt=n},{passive:false});
   document.addEventListener("blur",e=>{if(/INPUT|TEXTAREA/.test(e.target.tagName))setTimeout(()=>window.scrollTo(0,0),60)},true);
 
@@ -166,11 +166,11 @@ let _preLogs=[],_doneWait=0,_qRem=3;const _nowT=()=>new Date().toTimeString().sl
     $("zernioKeyInput").value=S.zk;const on=Boolean(S.zk&&S.accts.length);
     $("zernioStatusPill").className=`pill ${on?"pill-ok":""}`;$("zernioStatusPill").textContent=on?"Connected":"Offline";
     $("settingsAcctList").textContent=S.accts.length?`Synced: ${S.accts.map(a=>"@"+a.username).join(", ")}`:"No TikTok account synced.";
-    $("codecH264").classList.toggle("active",S.codec==="h264");$("codecHevc").classList.toggle("active",S.codec==="h264");
+    
   }
   $("btnEye").onclick=()=>{const i=$("zernioKeyInput");i.type=i.type==="password"?"text":"password"};
-  $("codecH264").onclick=()=>{S.codec="h264";localStorage.setItem(C,"h264");drawSet();toast("Codec: H.264 Anti-Lag")};
-  $("codecHevc").onclick=()=>{S.codec="h264";localStorage.setItem(C,"h264");drawSet();toast("Codec: HEVC Max")};
+  
+  
   $("btnTestKey").onclick=async()=>{
     const k=$("zernioKeyInput").value.trim();
     if(!k){localStorage.removeItem(K);localStorage.removeItem(A);S.zk="";S.accts=[];S.aid="";drawSet();return toast("API key cleared.")}

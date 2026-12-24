@@ -48,14 +48,6 @@ textarea{height:68px;resize:none;line-height:1.3;font-size:16px}
 
 .log::-webkit-scrollbar{width:3px}.log::-webkit-scrollbar-thumb{background:rgba(255,255,255,.16);border-radius:3px}
 
-/*v45e-log*/
-#view-process,#view-done{padding-bottom:18px;overflow:hidden}
-#view-process .log-card,#view-done .log-card{display:flex;flex-direction:column;flex:1 1 auto;min-height:175px;overflow:hidden}
-#view-done .log-card{margin-bottom:6px}
-#view-process .log,#view-done .log{display:block!important;flex:1 1 auto!important;max-height:none!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-#view-process .log>* ,#view-done .log>*{display:flex!important;align-items:baseline;gap:6px;flex:0 0 auto!important;line-height:1.65;padding:1.5px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#btnSave{margin-top:auto}
-
 /*v45e-set*/
 #view-settings{overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:24px}
 #view-settings>*{flex:0 0 auto!important}
@@ -75,3 +67,13 @@ textarea{height:68px;resize:none;line-height:1.3;font-size:16px}
 .ic-i{background:rgba(129,140,248,.16);color:#818cf8}
 .ic-r{background:rgba(244,63,94,.16);color:#fb7185}
 .ic-a{background:rgba(250,204,21,.16);color:#facc15}
+
+/*v45f-log-ipa*/
+#view-process,#view-done{padding-bottom:18px;overflow:hidden}
+#view-process .log-card,#view-done .log-card{display:flex!important;flex-direction:column!important;flex:1 1 auto!important;min-height:190px!important;overflow:hidden!important}
+#view-done .log-card{margin-bottom:8px}
+#procLogs,#doneLogs{display:flex!important;flex-direction:column!important;gap:6px!important;flex:1 1 auto!important;min-height:145px!important;max-height:none!important;padding:14px!important;overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth;background:rgba(0,0,0,.26);border-radius:10px}
+#procLogs .ll,#doneLogs .ll{display:flex!important;align-items:flex-start!important;gap:8px!important;flex:0 0 auto!important;height:auto!important;margin:0!important;padding:0!important;font-family:ui-monospace,SFMono-Regular,Menlo,monospace!important;font-size:12px!important;font-weight:500!important;line-height:1.4!important}
+#procLogs .lt,#doneLogs .lt{flex:0 0 auto!important;white-space:nowrap!important;opacity:.55}
+#procLogs .ll>*:last-child,#doneLogs .ll>*:last-child{flex:1 1 auto!important;min-width:0!important;white-space:normal!important;word-break:break-word!important}
+#btnSave{margin-top:auto}
