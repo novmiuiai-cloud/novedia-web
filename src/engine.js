@@ -274,7 +274,9 @@ function enhanceVideo({ inputPath, outputPath, info: preProbedInfo, onLog, onPro
           prog(95, 1);
           log("Applying Novedia Engine optimization");
 
-          const oqm = patchOQM(outputPath);
+          const oqm = info.hasAudio
+            ? patchOQM(outputPath)
+            : { brand: "isom", faststart: true, singleMdat: true, dualAudioTracks: false, skipped: "no-audio" };
           const outInfo = await probeVideo(outputPath);
           outInfo.targetBitrateMbps = br.targetMbps;
           outInfo.bitrateMode = br.mode;

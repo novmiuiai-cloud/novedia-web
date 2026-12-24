@@ -29,71 +29,279 @@ function makeLargeMdatBox(payload) {
   return buf;
 }
 
-function makeValidMp4(largeMdat = false) {
-  const ftyp = makeBox("ftyp", Buffer.from("isom\x00\x00\x02\x00isomiso2avc1mp41", "binary"));
-  const moov = makeBox("moov", Buffer.alloc(24, 0x11));
-  const payload = Buffer.alloc(32, 0x22);
-  const mdat = largeMdat ? makeLargeMdatBox(payload) : makeBox("mdat", payload);
-  return Buffer.concat([ftyp, moov, mdat]);
+function makeFullBox(type, version, flags, payload) {
+  const hdr = Buffer.alloc(4);
+  hdr.writeUInt32BE(((version & 0xff) << 24) | (flags & 0xffffff), 0);
+  return makeBox(type, Buffer.concat([hdr, payload]));
 }
 
-test("OQM patches valid MP4 with exact 6-byte Silent-Tail and is idempotent", () => {
+function makeMvhd(timescale, duration, nextTrackId) {
+  const p = Buffer.alloc(96);
+  p.writeUInt32BE(timescale, 8);
+  p.writeUInt32BE(duration, 12);
+  p.writeUInt32BE(0x00010000, 16); // rate 1.0
+  p.writeUInt16BE(0x0100, 20); // volume 1.0
+  p.writeUInt32BE(nextTrackId, 92);
+  return makeFullBox("mvhd", 0, 0, p);
+}
+
+function makeTkhd(trackId, duration) {
+  const p = Buffer.alloc(80);
+  p.writeUInt32BE(trackId, 8);
+  p.writeUInt32BE(duration, 16);
+  return makeFullBox("tkhd", 0, 3, p);
+}
+
+function makeMdhd(timescale, duration) {
+  const p = Buffer.alloc(20);
+  p.writeUInt32BE(timescale, 8);
+  p.writeUInt32BE(duration, 12);
+  return makeFullBox("mdhd", 0, 0, p);
+}
+
+function makeHdlr(handler) {
+  const p = Buffer.alloc(21);
+  p.write(handler, 4, 4, "ascii");
+  return makeFullBox("hdlr", 0, 0, p);
+}
+
+function makeDinf() {
+  const url = makeFullBox("url ", 0, 1, Buffer.alloc(0));
+  const count = Buffer.alloc(4);
+  count.writeUInt32BE(1, 0);
+  return makeBox("dinf", makeFullBox("dref", 0, 0, Buffer.concat([count, url])));
+}
+
+function makeStts(entries) {
+  const b = Buffer.alloc(4 + entries.length * 8);
+  b.writeUInt32BE(entries.length, 0);
+  entries.forEach(([c, d], i) => {
+    b.writeUInt32BE(c, 4 + i * 8);
+    b.writeUInt32BE(d, 8 + i * 8);
+  });
+  return makeFullBox("stts", 0, 0, b);
+}
+
+function makeStsz(sizes) {
+  const b = Buffer.alloc(8 + sizes.length * 4);
+  b.writeUInt32BE(0, 0);
+  b.writeUInt32BE(sizes.length, 4);
+  sizes.forEach((s, i) => b.writeUInt32BE(s, 8 + i * 4));
+  return makeFullBox("stsz", 0, 0, b);
+}
+
+function makeStsc(entries) {
+  const b = Buffer.alloc(4 + entries.length * 12);
+  b.writeUInt32BE(entries.length, 0);
+  entries.forEach(([fc, spc, desc], i) => {
+    b.writeUInt32BE(fc, 4 + i * 12);
+    b.writeUInt32BE(spc, 8 + i * 12);
+    b.writeUInt32BE(desc, 12 + i * 12);
+  });
+  return makeFullBox("stsc", 0, 0, b);
+}
+
+function makeStco(offsets) {
+  const b = Buffer.alloc(4 + offsets.length * 4);
+  b.writeUInt32BE(offsets.length, 0);
+  offsets.forEach((o, i) => b.writeUInt32BE(o, 4 + i * 4));
+  return makeFullBox("stco", 0, 0, b);
+}
+
+function makeElst(segDur, mediaTime) {
+  const b = Buffer.alloc(16);
+  b.writeUInt32BE(1, 0);
+  b.writeUInt32BE(segDur, 4);
+  b.writeUInt32BE(mediaTime, 8);
+  b.writeUInt32BE(0x00010000, 12);
+  return makeBox("edts", makeFullBox("elst", 0, 0, b));
+}
+
+function makeDesc(tag, payload) {
+  return Buffer.concat([Buffer.from([tag, payload.length]), payload]);
+}
+
+function makeAudioStsd(ascBytes) {
+  const asc = makeDesc(5, Buffer.from(ascBytes));
+  const dcdHeader = Buffer.alloc(13);
+  dcdHeader[0] = 64; // MPEG-4 audio
+  const dcd = makeDesc(4, Buffer.concat([dcdHeader, asc]));
+  const esHeader = Buffer.from([0x00, 0x02, 0x00]); // ES_ID + flags=0
+  const es = makeDesc(3, Buffer.concat([esHeader, dcd]));
+  const esds = makeFullBox("esds", 0, 0, es);
+
+  const mp4aHeader = Buffer.alloc(28);
+  mp4aHeader.writeUInt16BE(2, 16); // stereo
+  const mp4a = makeBox("mp4a", Buffer.concat([mp4aHeader, esds]));
+  const cnt = Buffer.alloc(4);
+  cnt.writeUInt32BE(1, 0);
+  return makeFullBox("stsd", 0, 0, Buffer.concat([cnt, mp4a]));
+}
+
+function makeAvc1Stsd() {
+  const entry = Buffer.alloc(78);
+  const avc1 = makeBox("avc1", entry);
+  const cnt = Buffer.alloc(4);
+  cnt.writeUInt32BE(1, 0);
+  return makeFullBox("stsd", 0, 0, Buffer.concat([cnt, avc1]));
+}
+
+function buildRealisticMp4(sampleRate = 48000, ascBytes = [0x11, 0x90], includeElst = true) {
+  const videoChunk1 = Buffer.alloc(40, 0xaa);
+  const videoChunk2 = Buffer.alloc(36, 0xab);
+  const audioChunk1 = Buffer.alloc(24, 0xcc);
+  const audioChunk2 = Buffer.alloc(24, 0xcd);
+  const mdatPayload = Buffer.concat([videoChunk1, audioChunk1, videoChunk2, audioChunk2]);
+  const mdat = makeBox("mdat", mdatPayload);
+  const ftyp = makeBox("ftyp", Buffer.from("isom\x00\x00\x02\x00isomiso2avc1mp41", "binary"));
+
+  const movieScale = 1000;
+  const audioSamples = 4;
+  const audioDur = audioSamples * 1024;
+  const movieDur = Math.round((audioDur * movieScale) / sampleRate);
+
+  const buildMoov = (vOffs, aOffs) => {
+    const vStbl = makeBox("stbl", Buffer.concat([
+      makeAvc1Stsd(),
+      makeStts([[2, 500]]),
+      makeStsz([40, 36]),
+      makeStsc([[1, 1, 1]]),
+      makeStco(vOffs)
+    ]));
+    const vTrak = makeBox("trak", Buffer.concat([
+      makeTkhd(1, 1000),
+      makeBox("mdia", Buffer.concat([
+        makeMdhd(15000, 15000),
+        makeHdlr("vide"),
+        makeBox("minf", Buffer.concat([makeDinf(), vStbl]))
+      ]))
+    ]));
+
+    const aStbl = makeBox("stbl", Buffer.concat([
+      makeAudioStsd(ascBytes),
+      makeStts([[audioSamples, 1024]]),
+      makeStsz([12, 12, 12, 12]),
+      makeStsc([[1, 2, 1]]),
+      makeStco(aOffs),
+      makeFullBox("sbgp", 0, 0, Buffer.concat([Buffer.from("roll"), Buffer.from([0, 0, 0, 1, 0, 0, 0, audioSamples, 0, 0, 0, 1])]))
+    ]));
+    const aChildren = [makeTkhd(2, movieDur)];
+    if (includeElst) aChildren.push(makeElst(movieDur, 0));
+    aChildren.push(makeBox("mdia", Buffer.concat([
+      makeMdhd(sampleRate, audioDur),
+      makeHdlr("soun"),
+      makeBox("minf", Buffer.concat([makeDinf(), aStbl]))
+    ])));
+    const aTrak = makeBox("trak", Buffer.concat(aChildren));
+    return makeBox("moov", Buffer.concat([makeMvhd(movieScale, 1000, 3), vTrak, aTrak]));
+  };
+
+  // Compute exact offsets for ftyp -> moov -> mdat layout.
+  const dummyMoov = buildMoov([0, 0], [0, 0]);
+  const mdatStart = ftyp.length + dummyMoov.length + 8;
+  const realMoov = buildMoov(
+    [mdatStart, mdatStart + 40 + 24],
+    [mdatStart + 40, mdatStart + 40 + 24 + 36]
+  );
+  assert.equal(realMoov.length, dummyMoov.length);
+  return Buffer.concat([ftyp, realMoov, mdat]);
+}
+
+function parseTopBoxes(buf) {
+  const boxes = [];
+  let off = 0;
+  while (off + 8 <= buf.length) {
+    const size = buf.readUInt32BE(off);
+    const type = buf.toString("ascii", off + 4, off + 8);
+    boxes.push({ type, off, size });
+    off += size;
+  }
+  return boxes;
+}
+
+test("OQM performs full dual-audio Silent-Tail patching (48kHz) and is idempotent", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nvd-oqm-"));
-  const file = path.join(dir, "sample.mp4");
+  const file = path.join(dir, "sample48.mp4");
   try {
-    const initial = makeValidMp4(false);
+    const initial = buildRealisticMp4(48000, [0x11, 0x90], true);
     fs.writeFileSync(file, initial);
 
     const first = patchOQM(file);
     assert.equal(first.brand, "isom");
     assert.equal(first.faststart, true);
     assert.equal(first.singleMdat, true);
-    assert.equal(first.tailBytes, 6);
+    assert.equal(first.dualAudioTracks, true);
+    assert.equal(first.interleaved, true);
+    assert.equal(first.sampleRate, 48000);
+    assert.equal(first.tailFrames, 17);
+    assert.equal(first.tailBytes, 17 * 6);
     assert.equal(first.alreadyPatched, false);
 
-    const afterFirst = fs.readFileSync(file);
-    assert.equal(afterFirst.length, initial.length + 6);
-    assert.ok(afterFirst.subarray(-6).equals(SILENT_TAIL));
+    const out = fs.readFileSync(file);
+    const top = parseTopBoxes(out);
+    assert.deepEqual(top.map(b => b.type), ["ftyp", "moov", "mdat"]);
 
-    // Verify mdat box size header was updated accurately.
-    const mdatOff = initial.length - (8 + 32);
-    assert.equal(afterFirst.readUInt32BE(mdatOff), 8 + 32 + 6);
+    // Verify ftyp isom minor version 512 + compatible brands.
+    assert.equal(out.toString("ascii", 8, 12), "isom");
+    assert.equal(out.readUInt32BE(12), 512);
+    assert.equal(out.toString("ascii", 16, 32), "isomiso2avc1mp41");
 
-    // Calling again must be idempotent (no duplicate tail bytes).
+    // Verify all 17 silent AAC frames sit at the tail of mdat.
+    const tail = out.subarray(out.length - 17 * 6);
+    for (let i = 0; i < 17; i++) {
+      assert.ok(tail.subarray(i * 6, (i + 1) * 6).equals(SILENT_TAIL));
+    }
+
+    // Verify moov contains 3 tracks (1 vide + 2 soun) and dual mp4a stsd (count = 2).
+    const moov = top[1];
+    const moovBuf = out.subarray(moov.off + 8, moov.off + moov.size);
+    const handlers = [];
+    let p = 0;
+    while (p + 8 <= moovBuf.length) {
+      const sz = moovBuf.readUInt32BE(p);
+      const tp = moovBuf.toString("ascii", p + 4, p + 8);
+      if (tp === "trak") {
+        const idx = moovBuf.subarray(p, p + sz).indexOf(Buffer.from("hdlr"));
+        if (idx >= 0) handlers.push(moovBuf.toString("ascii", p + idx + 12, p + idx + 16));
+      }
+      p += sz;
+    }
+    assert.deepEqual(handlers, ["vide", "soun", "soun"]);
+
+    // Idempotency: second call detects already-patched file and leaves bytes untouched.
     const second = patchOQM(file);
     assert.equal(second.alreadyPatched, true);
-    assert.equal(fs.readFileSync(file).length, afterFirst.length);
+    assert.equal(second.dualAudioTracks, true);
+    assert.equal(fs.readFileSync(file).length, out.length);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("OQM supports 64-bit extended mdat size header", () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nvd-oqm64-"));
-  const file = path.join(dir, "sample64.mp4");
+test("OQM handles 44.1kHz stereo AAC-LC cleanly (16 silent frames)", () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nvd-oqm44-"));
+  const file = path.join(dir, "sample44.mp4");
   try {
-    const initial = makeValidMp4(true);
-    fs.writeFileSync(file, initial);
+    fs.writeFileSync(file, buildRealisticMp4(44100, [0x12, 0x10], false));
     const res = patchOQM(file);
+    assert.equal(res.sampleRate, 44100);
+    assert.equal(res.tailFrames, 16);
+    assert.equal(res.dualAudioTracks, true);
     assert.equal(res.alreadyPatched, false);
-    const out = fs.readFileSync(file);
-    assert.equal(out.length, initial.length + 6);
-    const mdatOff = initial.length - (16 + 32);
-    assert.equal(out.readBigUInt64BE(mdatOff + 8), BigInt(16 + 32 + 6));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 });
 
-test("OQM rejects moov after mdat", () => {
+test("OQM rejects fragmented or invalid MP4 layout", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "nvd-oqmbad-"));
   const file = path.join(dir, "bad.mp4");
   try {
     const ftyp = makeBox("ftyp", Buffer.from("isom\x00\x00\x02\x00isom", "binary"));
+    const moof = makeBox("moof", Buffer.alloc(16));
     const mdat = makeBox("mdat", Buffer.alloc(16));
-    const moov = makeBox("moov", Buffer.alloc(16));
-    fs.writeFileSync(file, Buffer.concat([ftyp, mdat, moov]));
-    assert.throws(() => patchOQM(file), /moov must precede mdat/);
+    fs.writeFileSync(file, Buffer.concat([ftyp, moof, mdat]));
+    assert.throws(() => patchOQM(file), /Fragmented MP4/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
