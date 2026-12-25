@@ -818,13 +818,17 @@
     $("schedDateTime").value = toLocalDateTimeInput(defaultDate);
     $("schedDateTime").min = toLocalDateTimeInput(new Date(Date.now() + 5 * 60 * 1000));
     setPostMode("now");
+    if (!state.publishing) $("btnPublishSubmit").disabled = false;
     show("view-post");
   });
 
-  $("btnLeaveUpload").addEventListener("click", () => {
-    resetStudio();
-    toast("Publishing continues in the background.");
-  });
+  const btnLeaveUpload = $("btnLeaveUpload");
+  if (btnLeaveUpload) {
+    btnLeaveUpload.addEventListener("click", () => {
+      resetStudio();
+      toast("Publishing continues in the background.");
+    });
+  }
 
   $("btnPublishSubmit").addEventListener("click", async () => {
     if (state.publishing) return;

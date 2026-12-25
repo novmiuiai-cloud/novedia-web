@@ -1,4 +1,4 @@
-const CACHE = "novedia-v46e";
+const CACHE = "novedia-v46f";
 
 self.addEventListener("install", () => {
   self.skipWaiting();
@@ -19,8 +19,11 @@ self.addEventListener("fetch", event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/api/")) return;
 
+  const isDoc = req.mode === "navigate" || req.destination === "document" || url.pathname === "/";
+  const netReq = isDoc ? new Request(req, { cache: "no-cache" }) : req;
+
   event.respondWith(
-    fetch(req)
+    fetch(netReq)
       .then(res => {
         if (res && res.ok && res.type === "basic") {
           const copy = res.clone();
