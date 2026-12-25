@@ -91,6 +91,10 @@
     bitrateLabel: "18 Mbps (Max 30M)",
     visitors: { today: null, total: null },
     runId: 0,
+    publishRunId: 0,
+    activeJobId: "",
+    renderDone: false,
+    publishing: false,
     uploadMaxPct: 0,
     preLogs: [],
     postMode: "now",
@@ -295,10 +299,12 @@
 
   function applyJob(job) {
     if (!job) return;
+    if (state.activeJobId && job.id && job.id !== state.activeJobId) return;
     state.job = job;
 
     if (job.status === "queued" || job.status === "processing") {
-      if (state.sub !== "view-process") show("view-process");
+      // Never pull the user back to view-process after render finished or upload started.
+      if (state.renderDone || state.publishing || state.sub !== "view-process") return;
 
       const isQueued = job.status === "queued";
       $("procTitle").textContent = isQueued ? `Queued (#${job.position || 1})` : "Optimizing Video";
@@ -325,47 +331,54 @@
     }
 
     if (job.status === "done") {
-      if (job.upload && job.upload.phase && job.upload.phase !== "error") {
-        applyUploadState(job);
-        return;
-      }
-
-      if (job.upload && job.upload.phase === "error") {
-        if (state.pollTimer) {
-          clearInterval(state.pollTimer);
-          state.pollTimer = null;
+      if (state.publishing) {
+        if (job.upload && job.upload.phase && job.upload.phase !== "error") {
+          applyUploadState(job);
         }
         return;
       }
 
-      if (state.sub === "view-process") {
-        setProcProgress(100);
-        ["st-enhance", "st-grading", "st-captions", "st-bypass"].forEach(id => setStepState(id, "done"));
-        $("procPhase").textContent = "Complete";
-        $("procEta").textContent = "Done";
-        $("procStepPill").textContent = "Stage 4 / 4";
-        renderLogs($("procLogs"), mergeRunLogs(job.logs));
+      if (state.renderDone || state.sub !== "view-process") return;
 
-        $("doneSub").textContent = `${job.filename} · Ready to save or post`;
-        $("doneRes").textContent = formatRes(job.outputInfo);
-        $("doneRate").textContent = job.outputInfo?.targetBitrateMbps
-          ? `${job.outputInfo.targetBitrateMbps}M target`
-          : "18M target";
-        $("doneSize").textContent = formatMiB(job.outputInfo?.sizeBytes);
-        renderLogs($("doneLogs"), mergeRunLogs(job.logs));
+      state.renderDone = true;
+      if (state.es) {
+        state.es.close();
+        state.es = null;
+      }
+      if (state.pollTimer) {
+        clearInterval(state.pollTimer);
+        state.pollTimer = null;
+      }
 
-        if (!state.doneTimer) {
-          state.doneTimer = setTimeout(() => {
-            state.doneTimer = null;
+      setProcProgress(100);
+      ["st-enhance", "st-grading", "st-captions", "st-bypass"].forEach(id => setStepState(id, "done"));
+      $("procPhase").textContent = "Complete";
+      $("procEta").textContent = "Done";
+      $("procStepPill").textContent = "Stage 4 / 4";
+      renderLogs($("procLogs"), mergeRunLogs(job.logs));
+
+      $("doneSub").textContent = `${job.filename} · Ready to save or post`;
+      $("doneRes").textContent = formatRes(job.outputInfo);
+      $("doneRate").textContent = job.outputInfo?.targetBitrateMbps
+        ? `${job.outputInfo.targetBitrateMbps}M target`
+        : "18M target";
+      $("doneSize").textContent = formatMiB(job.outputInfo?.sizeBytes);
+      renderLogs($("doneLogs"), mergeRunLogs(job.logs));
+
+      if (!state.doneTimer) {
+        state.doneTimer = setTimeout(() => {
+          state.doneTimer = null;
+          if (state.sub === "view-process") {
             show("view-done");
             syncQuota();
-          }, 680);
-        }
+          }
+        }, 680);
       }
       return;
     }
 
     if (job.status === "error") {
+      if (state.renderDone || state.publishing) return;
       stopWatchers();
       toast(job.error || "Unable to process video.");
       $("btnProcess").disabled = !state.file;
@@ -375,10 +388,11 @@
 
   function watchJob(jobId) {
     stopWatchers();
+    const expectedId = jobId;
     try {
       const es = new EventSource(`/api/jobs/${encodeURIComponent(jobId)}/stream`);
       const handleMessage = ev => {
-        if (!ev.data) return;
+        if (!ev.data || state.activeJobId !== expectedId || state.renderDone || state.publishing) return;
         const parsed = safeJsonParse(ev.data, null);
         if (parsed) applyJob(parsed);
       };
@@ -391,17 +405,35 @@
     } catch {}
 
     state.pollTimer = setInterval(async () => {
-      if (!state.job) return;
-      if (state.job.status === "done" && (!state.job.upload || state.job.upload.phase === "error" || state.job.upload.phase === "done")) {
+      if (state.activeJobId !== expectedId || state.renderDone || state.publishing) {
         clearInterval(state.pollTimer);
         state.pollTimer = null;
         return;
       }
       try {
         const r = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`);
-        if (r.ok) applyJob(await r.json());
+        if (!r.ok || state.activeJobId !== expectedId || state.renderDone || state.publishing) return;
+        applyJob(await r.json());
       } catch {}
     }, 1800);
+  }
+
+  function watchUploadProgress(jobId, runToken) {
+    stopWatchers();
+    try {
+      const es = new EventSource(`/api/jobs/${encodeURIComponent(jobId)}/stream`);
+      const handleUpload = ev => {
+        if (!ev.data || !state.publishing || state.publishRunId !== runToken) return;
+        const parsed = safeJsonParse(ev.data, null);
+        if (parsed && parsed.upload && parsed.upload.phase !== "error") {
+          applyUploadState(parsed);
+        }
+      };
+      es.addEventListener("state", handleUpload);
+      es.addEventListener("done", handleUpload);
+      es.onerror = () => {};
+      state.es = es;
+    } catch {}
   }
 
   /* ---------- File Selection & Thumbnail Preview ---------- */
@@ -522,9 +554,13 @@
 
     stopWatchers();
     state.runId += 1;
+    state.activeJobId = "";
+    state.renderDone = false;
+    state.publishing = false;
     state.preLogs = [];
     state.uploadMaxPct = 0;
     $("btnProcess").disabled = true;
+    $("btnPublishSubmit").disabled = false;
     $("doneLogDetails").open = false;
 
     show("view-process");
@@ -573,6 +609,7 @@
       else syncQuota();
 
       if (xhr.status >= 200 && xhr.status < 300 && data.jobId && data.job) {
+        state.activeJobId = data.jobId;
         applyJob(data.job);
         watchJob(data.jobId);
       } else {
@@ -600,6 +637,10 @@
   function resetStudio() {
     stopWatchers();
     state.runId += 1;
+    state.publishRunId += 1;
+    state.activeJobId = "";
+    state.renderDone = false;
+    state.publishing = false;
     state.file = null;
     state.job = null;
     state.preLogs = [];
@@ -613,6 +654,7 @@
     $("videoThumb").removeAttribute("src");
     $("thumbFallback").classList.remove("hidden");
     $("btnProcess").disabled = true;
+    $("btnPublishSubmit").disabled = false;
     show("view-home");
   }
 
@@ -779,7 +821,13 @@
     show("view-post");
   });
 
+  $("btnLeaveUpload").addEventListener("click", () => {
+    resetStudio();
+    toast("Publishing continues in the background.");
+  });
+
   $("btnPublishSubmit").addEventListener("click", async () => {
+    if (state.publishing) return;
     if (!state.zk || !state.aid) {
       toast("Connect your Zernio API key in Settings.");
       drawSettings();
@@ -804,24 +852,31 @@
       }
     }
 
+    const jobSnapshot = state.job;
     const sel = state.accts.find(a => a.id === state.aid) || state.accts[0];
+    state.publishing = true;
+    state.publishRunId += 1;
+    const runToken = state.publishRunId;
+    $("btnPublishSubmit").disabled = true;
+
     $("upTitle").textContent = mode === "schedule" ? "Scheduling Post" : "Uploading to TikTok";
-    $("upSub").textContent = "Sending optimized video via Zernio...";
+    $("upSub").textContent = "Safe to close this page — publishing continues in the background.";
     $("upAcct").textContent = `@${sel.username}`;
     $("upPct").textContent = "5%";
     $("upBar").style.width = "5%";
     $("upEta").textContent = "Connecting...";
     $("upSpeed").textContent = "0.0 MB/s";
-    $("upBytes").textContent = `0.0 MB / ${formatMiB(state.job.outputInfo?.sizeBytes)}`;
+    $("upBytes").textContent = `0.0 MB / ${formatMiB(jobSnapshot.outputInfo?.sizeBytes)}`;
     setStepState("up-connect", "active");
     setStepState("up-transfer", "");
     setStepState("up-verify", "");
     show("view-uploading");
+    watchUploadProgress(jobSnapshot.id, runToken);
 
     try {
       const payload = {
-        jobId: state.job.id,
-        accountId: state.aid,
+        jobId: jobSnapshot.id,
+        accountId: sel.id,
         profileId: sel.profileId || undefined,
         caption: $("captionInput").value,
         mode
@@ -842,14 +897,25 @@
       const data = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(data.error || "Publish failed.");
 
-      stopWatchers();
+      const stillOnUploadScreen = state.publishRunId === runToken && state.sub === "view-uploading";
+      if (state.publishRunId === runToken) {
+        state.publishing = false;
+        $("btnPublishSubmit").disabled = false;
+        stopWatchers();
+      }
+
+      if (!stillOnUploadScreen) {
+        toast(mode === "schedule" ? "Post scheduled on TikTok." : "Published to TikTok.");
+        return;
+      }
+
       $("okTitle").textContent = mode === "schedule" ? "Post Scheduled" : "Published to TikTok";
       $("okDesc").textContent = mode === "schedule"
         ? "Queued for automatic publishing via Zernio."
         : "Delivered through Novedia Engine.";
       $("okAcct").textContent = `@${sel.username}`;
       $("okStatus").textContent = mode === "schedule" ? "Scheduled" : "Published";
-      $("okQual").textContent = `${formatRes(state.job.outputInfo)} · Novedia Engine`;
+      $("okQual").textContent = `${formatRes(jobSnapshot.outputInfo)} · Novedia Engine`;
       $("okTime").textContent = mode === "schedule"
         ? formatLocalDateTime(scheduledForIso)
         : formatLocalDateTime(new Date().toISOString());
@@ -866,8 +932,15 @@
 
       show("view-success");
     } catch (err) {
-      toast(err.message || "Upload to TikTok failed.");
-      show("view-post");
+      if (state.publishRunId === runToken) {
+        state.publishing = false;
+        $("btnPublishSubmit").disabled = false;
+        stopWatchers();
+        toast(err.message || "Upload to TikTok failed.");
+        if (state.sub === "view-uploading") show("view-post");
+      } else {
+        toast(err.message || "Background TikTok publish failed.");
+      }
     }
   });
 
